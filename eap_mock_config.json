@@ -1,0 +1,60 @@
+{
+    "cutting.machine.status.report": {
+        "RESULT": "0",
+        "MESSAGE": ""
+    },
+    "stitching.alarm.report": {
+        "RESULT": "0",
+        "MESSAGE": "Alarm received"
+    },
+    "oven.temperature.upload": {
+        "RESULT": "0",
+        "MESSAGE": ""
+    },
+    "sole.press.data.upload": {
+        "RESULT": "0",
+        "MESSAGE": ""
+    },
+    "chiller.heartbeat": {},
+    "lot.track.in": {
+        "RESULT": "0",
+        "MESSAGE": "",
+        "LOT_ID": "LOT-SHOE-0815-01",
+        "STYLE_NO": "RUN-LITE-200",
+        "SIZE": "US 9"
+    },
+    "lot.track.out": {
+        "RESULT": "0",
+        "MESSAGE": "",
+        "NEXT_STEP": "QC_INSPECTION"
+    },
+    "last.cart.slot.get": {
+        "RESULT": "0",
+        "MESSAGE": "",
+        "CART_ID": "LC-07",
+        "SLOTS": [
+            {
+                "SLOT": "1",
+                "PAIR_TAG": "PT-SHOE-000123",
+                "SIZE": "US 9",
+                "STATUS": "READY"
+            },
+            {
+                "SLOT": "2",
+                "PAIR_TAG": "PT-SHOE-000124",
+                "SIZE": "US 9",
+                "STATUS": "READY"
+            },
+            {
+                "SLOT": "3",
+                "PAIR_TAG": "",
+                "SIZE": "",
+                "STATUS": "EMPTY"
+            }
+        ]
+    },
+    "cement.recipe.change.request": {
+        "RESULT": "-1",
+        "MESSAGE": "Cement recipe CEM-PU-02 is not approved"
+    }
+}

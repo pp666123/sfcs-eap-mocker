@@ -1,0 +1,6 @@
+# 伺服器執行時產生的請求紀錄
+traffic_history.jsonl
+
+# Python 暫存
+__pycache__/
+*.pyc

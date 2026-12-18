@@ -1,0 +1,2718 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sfcs-eap-mocker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23222C37'/%3E%3Crect x='11' y='5' width='10' height='6' rx='2' fill='%23F0524F'/%3E%3Crect x='11' y='13' width='10' height='6' rx='2' fill='%23F5B92E'/%3E%3Crect x='11' y='21' width='10' height='6' rx='2' fill='%2334C46A'/%3E%3C/svg%3E">
+<style>
+:root {
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+  --font-code: "Cascadia Mono", "Cascadia Code", Consolas, "Microsoft JhengHei UI", "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+
+  --bg: #E7EBEF;
+  --chrome: #EEF1F4;
+  --panel: #FFFFFF;
+  --panel-2: #F6F8FA;
+  --hover: #E8EDF2;
+  --active: #DCE5EF;
+  --line: #D3DAE1;
+  --line-soft: #E3E8ED;
+  --ink: #1D2733;
+  --ink-2: #4F5D6B;
+  --ink-3: #85919D;
+  --primary: #1F5FD1;
+  --primary-ink: #FFFFFF;
+  --primary-soft: #E3ECFB;
+  --sfcs: #0A7C73;
+  --sfcs-bg: #DDF1EE;
+  --eap: #A85F00;
+  --eap-bg: #FBEBD3;
+  --ok: #1E8A3C;
+  --ok-bg: #DFF2E4;
+  --warn: #A86700;
+  --warn-bg: #FCEFD4;
+  --err: #C42B2B;
+  --err-bg: #FBE2E0;
+  --sel: rgba(31, 95, 209, .22);
+  --code-bg: #FBFCFD;
+  --code-gutter: #F2F5F8;
+  --shadow: 0 8px 28px rgba(22, 33, 45, .18);
+
+  --top-bg: #222C37;
+  --top-ink: #E6ECF2;
+  --top-ink-2: #9AA8B6;
+  --top-line: #33404D;
+  --lamp-ok: #34C46A;
+  --lamp-warn: #F5B92E;
+  --lamp-err: #F0524F;
+  --lamp-off: #36424F;
+
+  --t-key: #7A3E9D;
+  --t-str: #0B7A4B;
+  --t-num: #B4530A;
+  --t-bool: #1F5FD1;
+  --t-null: #85919D;
+  --t-punc: #5D6B79;
+  --t-tag: #1F5FD1;
+  --t-attr: #7A3E9D;
+  --t-com: #85919D;
+
+  --side-w: 320px;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #161C22;
+  --chrome: #1B2229;
+  --panel: #212A33;
+  --panel-2: #1D252D;
+  --hover: #2A3540;
+  --active: #2F3D4B;
+  --line: #34414E;
+  --line-soft: #2B3642;
+  --ink: #E2E8EE;
+  --ink-2: #A9B6C3;
+  --ink-3: #74828F;
+  --primary: #5B8EF0;
+  --primary-ink: #0E1620;
+  --primary-soft: #23344F;
+  --sfcs: #45C7B8;
+  --sfcs-bg: #17383A;
+  --eap: #F2AC48;
+  --eap-bg: #3B2E1A;
+  --ok: #55C878;
+  --ok-bg: #1B3826;
+  --warn: #F1B84A;
+  --warn-bg: #3A3019;
+  --err: #F27373;
+  --err-bg: #432224;
+  --sel: rgba(91, 142, 240, .32);
+  --code-bg: #1B232B;
+  --code-gutter: #1E272F;
+  --shadow: 0 10px 32px rgba(0, 0, 0, .45);
+  --top-bg: #11161B;
+  --top-line: #26303A;
+  --lamp-off: #2B3540;
+  --t-key: #C99BEA;
+  --t-str: #7FD3A1;
+  --t-num: #F2A86B;
+  --t-bool: #7FA8F5;
+  --t-null: #8494A3;
+  --t-punc: #95A3B1;
+  --t-tag: #7FA8F5;
+  --t-attr: #C99BEA;
+  --t-com: #74828F;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 13.5px/1.45 var(--font-ui);
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+[hidden] { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- 版面骨架 ---------- */
+.app {
+  display: grid;
+  height: 100vh;
+  grid-template-columns: 52px var(--side-w) minmax(0, 1fr);
+  grid-template-rows: 46px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "top  top  top"
+    "rail side main"
+    "rail cons cons";
+}
+
+/* ---------- 頂端列 ---------- */
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-right: 10px;
+  background: var(--top-bg);
+  color: var(--top-ink);
+  border-bottom: 1px solid var(--top-line);
+  min-width: 0;
+}
+.brand {
+  flex: none;
+  width: calc(52px + var(--side-w));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 14px;
+  font-weight: 600;
+  font-size: 14.5px;
+  letter-spacing: .01em;
+}
+.brand svg { flex: none; }
+.brand .ver { color: var(--top-ink-2); font-weight: 400; font-size: 12px; }
+.server-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: none;
+}
+.server-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lamp-ok); box-shadow: 0 0 0 3px rgba(52, 196, 106, .18); }
+.server-status.offline .dot { background: var(--lamp-err); box-shadow: 0 0 0 3px rgba(240, 82, 79, .2); }
+.server-status .label { color: var(--top-ink-2); font-size: 12.5px; }
+.addr-btn {
+  border: 1px solid var(--top-line);
+  background: transparent;
+  color: var(--top-ink);
+  border-radius: 4px;
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.addr-btn:hover { background: rgba(255, 255, 255, .06); }
+.andon {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.andon-ticks { display: flex; align-items: center; gap: 3px; overflow: hidden; }
+.tick {
+  width: 7px;
+  height: 20px;
+  border: 0;
+  padding: 0;
+  border-radius: 2px;
+  background: var(--lamp-ok);
+  flex: none;
+}
+.tick.unknown { background: var(--lamp-warn); }
+.tick.error { background: var(--lamp-err); }
+.tick.empty { background: var(--lamp-off); cursor: default; }
+.tick:not(.empty):hover { transform: scaleY(1.18); }
+.tick.fresh { animation: lamp 1.2s ease-out; }
+@keyframes lamp {
+  0% { box-shadow: 0 0 0 0 currentColor; filter: brightness(1.6); }
+  100% { box-shadow: 0 0 0 0 transparent; filter: none; }
+}
+.andon-counts { display: flex; gap: 4px; flex: none; }
+.count-btn {
+  border: 0;
+  background: transparent;
+  color: var(--top-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 4px;
+  font-size: 12.5px;
+}
+.count-btn:hover { background: rgba(255, 255, 255, .07); }
+.count-btn .lamp { width: 8px; height: 8px; border-radius: 50%; }
+.count-btn .lbl { color: var(--top-ink-2); }
+.top-icon { color: var(--top-ink-2); }
+.top-icon:hover { color: var(--top-ink); background: rgba(255, 255, 255, .07); }
+
+/* ---------- 左側圖示列 ---------- */
+.rail {
+  grid-area: rail;
+  background: var(--chrome);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 8px;
+  gap: 4px;
+}
+.rail-btn {
+  position: relative;
+  width: 40px;
+  height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-3);
+  display: grid;
+  place-items: center;
+}
+.rail-btn:hover { color: var(--ink); background: var(--hover); }
+.rail-btn[aria-pressed="true"] { color: var(--primary); background: var(--primary-soft); }
+.rail-btn .badge {
+  position: absolute;
+  top: 5px;
+  right: 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--err);
+  color: #fff;
+  font-size: 10.5px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+/* ---------- 側欄 ---------- */
+.sidebar {
+  grid-area: side;
+  position: relative;
+  background: var(--panel-2);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.side-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 3;
+}
+.side-resizer:hover, .side-resizer.dragging { background: var(--primary); opacity: .35; }
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px 6px 14px;
+}
+.side-head h2 { flex: 1; font-size: 14px; font-weight: 600; }
+.side-search { padding: 0 10px 8px; }
+.search {
+  width: 100%;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  padding: 0 10px;
+}
+.search::placeholder { color: var(--ink-3); }
+.side-list { flex: 1; overflow: auto; padding: 2px 6px 16px; min-height: 0; }
+
+.group { margin-bottom: 6px; }
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.group-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  border-radius: 4px;
+  font-weight: 600;
+  text-align: left;
+}
+.group-toggle:hover { background: var(--hover); }
+.group-toggle .chev { color: var(--ink-3); transition: transform .12s; }
+.group-toggle[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+.group-toggle .proto { font-weight: 400; color: var(--ink-3); font-size: 12px; }
+.group-toggle .cnt { margin-left: auto; font-weight: 400; color: var(--ink-3); font-size: 12px; }
+.sys-swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--sfcs); }
+.sys-swatch.eap { background: var(--eap); }
+.items { list-style: none; margin: 0; padding: 0 0 0 14px; }
+.items li { position: relative; display: flex; align-items: center; }
+.item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 30px 0 10px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+  border-radius: 0 4px 4px 0;
+}
+.item:hover { background: var(--hover); }
+.item.active { background: var(--active); border-left-color: var(--primary); box-shadow: inset 2px 0 0 var(--primary); }
+.item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .calls { color: var(--ink-3); font-size: 12px; }
+.item .dirty { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); flex: none; }
+.item-more {
+  position: absolute;
+  right: 2px;
+  opacity: 0;
+}
+.items li:hover .item-more, .item-more:focus-visible, .item-more[aria-expanded="true"] { opacity: 1; }
+.unknown-group .items { padding-left: 0; }
+.unknown-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px 5px 10px;
+  border-radius: 4px;
+}
+.unknown-row:hover { background: var(--hover); }
+.unknown-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unknown-row .times { color: var(--ink-3); font-size: 12px; }
+.side-empty { padding: 18px 12px; color: var(--ink-2); }
+.side-empty p + p { margin-top: 6px; color: var(--ink-3); font-size: 12.5px; }
+
+/* 請求紀錄 */
+.filters { display: flex; flex-direction: column; gap: 6px; padding: 0 10px 8px; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: var(--panel); }
+.seg button {
+  flex: 1;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--active); color: var(--ink); font-weight: 600; }
+.seg .lamp { width: 7px; height: 7px; border-radius: 50%; }
+.pending {
+  margin: 0 10px 6px;
+  height: 28px;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-radius: 4px;
+  font-size: 12.5px;
+}
+.day-head { padding: 10px 8px 4px; font-size: 12px; color: var(--ink-3); }
+.hrow {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  padding: 6px 8px 6px 10px;
+  border: 0;
+  border-left: 3px solid var(--ok);
+  background: transparent;
+  text-align: left;
+  border-radius: 0 4px 4px 0;
+  margin-bottom: 2px;
+}
+.hrow:hover { background: var(--hover); }
+.hrow.active { background: var(--active); }
+.hrow.unknown { border-left-color: var(--warn); }
+.hrow.error { border-left-color: var(--err); }
+.hrow .h-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrow .h-name.none { font-weight: 400; color: var(--ink-3); font-style: italic; }
+.hrow .h-time { color: var(--ink-2); font-size: 12px; text-align: right; }
+.hrow .h-sub { display: flex; gap: 6px; align-items: center; color: var(--ink-3); font-size: 12px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.hrow .h-ms { color: var(--ink-3); font-size: 12px; text-align: right; }
+
+/* ---------- 共用元件 ---------- */
+.btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--hover); }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { background: var(--err); border-color: var(--err); color: #fff; font-weight: 600; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+.btn.ghost:hover { background: var(--hover); color: var(--ink); }
+.btn.small { height: 25px; padding: 0 8px; font-size: 12.5px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+kbd {
+  font: 11px var(--font-ui);
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  opacity: .65;
+}
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  border-radius: 4px;
+  color: var(--ink-2);
+}
+.icon-btn:hover { background: var(--hover); color: var(--ink); }
+.icon-btn.small { width: 24px; height: 24px; }
+.sys-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  padding: 0 6px;
+  border-radius: 3px;
+  color: var(--sfcs);
+  background: var(--sfcs-bg);
+  letter-spacing: .02em;
+  flex: none;
+}
+.sys-tag.eap { color: var(--eap); background: var(--eap-bg); }
+.sys-tag.other { color: var(--ink-2); background: var(--hover); }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--hover);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.unknown, .chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.error { background: var(--err-bg); color: var(--err); }
+.chip.plain { font-weight: 400; }
+.ui-tag { font-size: 11px; color: var(--primary); background: var(--primary-soft); padding: 0 5px; border-radius: 3px; line-height: 16px; }
+.lamp { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+.lamp.unknown { background: var(--warn); }
+.lamp.error { background: var(--err); }
+.spacer { flex: 1; }
+
+/* ---------- 工作區與分頁 ---------- */
+.main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+}
+.tabbar {
+  display: flex;
+  align-items: stretch;
+  height: 38px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  flex: none;
+}
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 240px;
+  padding: 0 6px 0 12px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  flex: none;
+}
+.tab:hover { background: var(--hover); }
+.tab.active { background: var(--panel); color: var(--ink); box-shadow: inset 0 2px 0 var(--sfcs); }
+.tab.active.eap { box-shadow: inset 0 2px 0 var(--eap); }
+.tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--panel); }
+.tab .tab-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab .tab-close { width: 20px; height: 20px; border-radius: 3px; display: grid; place-items: center; color: var(--ink-3); }
+.tab .tab-close:hover { background: var(--active); color: var(--ink); }
+.tab .tab-close .dirty-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+.tab:hover .tab-close .dirty-dot { display: none; }
+.tab .tab-close svg { display: block; }
+.tab.dirty .tab-close svg { display: none; }
+.tab.dirty:hover .tab-close svg { display: block; }
+.tab .h-lamp { margin-right: 1px; }
+.tabview { flex: 1; min-height: 0; position: relative; }
+.tabpane { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
+
+.req-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 8px;
+  flex: none;
+  min-width: 0;
+}
+.req-head h2 { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.req-head .unsaved { color: var(--primary); font-size: 12.5px; flex: none; }
+.req-actions { margin-left: auto; display: flex; gap: 6px; flex: none; }
+.banner {
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--warn-bg);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: none;
+}
+.banner.error { background: var(--err-bg); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+.banner .msg { flex: 1; min-width: 200px; }
+.urlbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 10px;
+  flex: none;
+  min-width: 0;
+}
+.url-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.verb {
+  flex: none;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--eap);
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+.url-text {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+  font-family: var(--font-code);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.url-text b { color: var(--ink); font-weight: 600; }
+.send-btn { height: 36px; padding: 0 18px; }
+
+.subtabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.subtab {
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.subtab:hover { color: var(--ink); }
+.subtab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--primary); font-weight: 600; }
+.subtab .cnt { font-size: 11.5px; font-weight: 400; color: var(--ink-3); }
+.sub-body { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
+.sub { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.split.single { grid-template-columns: minmax(0, 1fr); }
+.split > .pane + .pane { border-left: 1px solid var(--line); }
+.pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.pane-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px 0 14px;
+  flex: none;
+  border-bottom: 1px solid var(--line-soft);
+  min-width: 0;
+}
+.pane-title { font-size: 12.5px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+.valid { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.valid.ok { color: var(--ok); }
+.valid.bad { color: var(--err); }
+.edit-error { flex: none; padding: 7px 14px; background: var(--err-bg); color: var(--err); border-top: 1px solid color-mix(in srgb, var(--err) 30%, transparent); font-size: 12.5px; }
+.mini-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.mini-seg button { height: 22px; border: 0; background: transparent; padding: 0 8px; font-size: 12px; color: var(--ink-2); }
+.mini-seg button + button { border-left: 1px solid var(--line); }
+.mini-seg button[aria-pressed="true"] { background: var(--active); color: var(--ink); font-weight: 600; }
+
+.resp-resizer { height: 7px; flex: none; cursor: row-resize; border-top: 1px solid var(--line); background: var(--chrome); position: relative; }
+.resp-resizer::after { content: ""; position: absolute; left: 50%; top: 2px; width: 36px; height: 2px; margin-left: -18px; border-radius: 1px; background: var(--line); }
+.resp-resizer:hover::after, .resp-resizer.dragging::after { background: var(--primary); }
+.resp { height: 36%; min-height: 90px; flex: none; display: flex; flex-direction: column; background: var(--panel); }
+.resp-meta { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; overflow: hidden; }
+.resp-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+  text-align: center;
+  padding: 16px;
+}
+.resp-empty p { max-width: 360px; }
+
+.calls { flex: 1; overflow: auto; }
+.calls table { width: 100%; border-collapse: collapse; }
+.calls th, .calls td { text-align: left; padding: 7px 14px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+.calls th { font-size: 12px; color: var(--ink-3); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+.calls tbody tr { cursor: pointer; }
+.calls tbody tr:hover { background: var(--hover); }
+.calls-empty { padding: 28px 16px; color: var(--ink-3); text-align: center; }
+
+/* 紀錄詳細 */
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px 18px;
+  margin: 0 16px 10px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  flex: none;
+}
+.meta-grid dt { font-size: 12px; color: var(--ink-3); }
+.meta-grid dd { margin: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-split { border-top: 1px solid var(--line); }
+
+/* 歡迎頁 */
+.welcome { position: absolute; inset: 0; overflow: auto; padding: 48px 40px; }
+.welcome-inner { max-width: 680px; }
+.welcome h1 { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+.welcome .lead { color: var(--ink-2); max-width: 60ch; font-size: 14px; }
+.endpoints { margin: 26px 0 10px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.ep { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--panel); }
+.ep + .ep { border-top: 1px solid var(--line-soft); }
+.ep code { flex: 1; min-width: 0; font: 13px var(--font-code); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ep-note { color: var(--ink-3); font-size: 12.5px; }
+.welcome h3 { font-size: 13.5px; margin: 28px 0 8px; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; color: var(--ink-2); }
+.keys kbd { justify-self: start; }
+
+/* ---------- 程式碼編輯器 ---------- */
+.code {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  background: var(--code-bg);
+  font: 13px/20px var(--font-code);
+  font-variant-ligatures: none;
+}
+.code-gutter {
+  margin: 0;
+  padding: 10px 8px 10px 12px;
+  min-width: 44px;
+  text-align: right;
+  color: var(--ink-3);
+  background: var(--code-gutter);
+  border-right: 1px solid var(--line-soft);
+  overflow: hidden;
+  user-select: none;
+  font: inherit;
+  font-variant-ligatures: none;
+}
+.code-gutter .err { color: #fff; background: var(--err); border-radius: 2px; padding: 0 3px; }
+.code-main { position: relative; min-width: 0; min-height: 0; }
+.code-hl, .code-input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  font: inherit;
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+  white-space: pre;
+  tab-size: 4;
+  overflow-wrap: normal;
+}
+.code-hl { overflow: hidden; color: var(--ink); pointer-events: none; }
+.code-hl code { font: inherit; display: inline-block; min-width: 100%; padding-right: 40px; }
+.code.readonly .code-hl { overflow: auto; pointer-events: auto; user-select: text; }
+.code-input {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--ink);
+  resize: none;
+  outline: none;
+  overflow: auto;
+}
+.code-input::selection { background: var(--sel); -webkit-text-fill-color: transparent; }
+.code-main:focus-within { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent); }
+.t-key { color: var(--t-key); }
+.t-str { color: var(--t-str); }
+.t-num { color: var(--t-num); }
+.t-bool { color: var(--t-bool); }
+.t-null { color: var(--t-null); }
+.t-punc { color: var(--t-punc); }
+.t-tag { color: var(--t-tag); }
+.t-attr { color: var(--t-attr); }
+.t-com { color: var(--t-com); font-style: italic; }
+
+/* ---------- Console ---------- */
+.console {
+  grid-area: cons;
+  border-top: 1px solid var(--line);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.console-bar { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 6px; min-width: 0; }
+.console-toggle { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border: 0; background: transparent; border-radius: 4px; font-weight: 600; font-size: 12.5px; flex: none; }
+.console-toggle:hover { background: var(--hover); }
+.console-toggle .chev { transition: transform .12s; transform: rotate(-90deg); color: var(--ink-3); }
+.console-toggle[aria-expanded="true"] .chev { transform: none; }
+.console-last { flex: 1; min-width: 0; font: 12px var(--font-code); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.console-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+.console-tools .search { height: 24px; width: 200px; font-size: 12.5px; }
+.console-body {
+  height: 220px;
+  margin: 0;
+  overflow: auto;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--code-bg);
+  font: 12px/18px var(--font-code);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.console-body .l-ok { color: var(--ok); }
+.console-body .l-warn { color: var(--warn); }
+.console-body .l-err { color: var(--err); }
+.console-body .l-sys { color: var(--primary); }
+
+/* ---------- 浮動元件 ---------- */
+.menu {
+  position: fixed;
+  z-index: 50;
+  min-width: 170px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+}
+.menu button, .menu .menu-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  border-radius: 4px;
+  text-align: left;
+}
+.menu button:hover { background: var(--hover); }
+.menu button.danger { color: var(--err); }
+.menu hr { border: 0; border-top: 1px solid var(--line-soft); margin: 4px 0; }
+.menu .menu-caption { padding: 6px 10px 2px; font-size: 12px; color: var(--ink-3); }
+.menu code { font: 12.5px var(--font-code); }
+
+dialog {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0;
+  width: min(460px, calc(100vw - 32px));
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+dialog::backdrop { background: rgba(15, 22, 30, .45); }
+.dlg { padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+.dlg h2 { font-size: 16px; font-weight: 600; }
+.dlg p { color: var(--ink-2); }
+.dlg label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+.dlg input[type="text"] { height: 34px; border: 1px solid var(--line); border-radius: 4px; padding: 0 10px; background: var(--panel); font: 13.5px var(--font-code); color: var(--ink); font-weight: 400; }
+.dlg .hint { font-weight: 400; color: var(--ink-3); font-size: 12px; }
+.dlg .err-msg { color: var(--err); font-size: 12.5px; min-height: 1em; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+.radio-row { display: flex; gap: 8px; }
+.radio-row label { flex: 1; flex-direction: row; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; font-weight: 400; color: var(--ink); cursor: pointer; }
+.radio-row label:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+
+.toasts { position: fixed; right: 16px; bottom: 44px; z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+.toast {
+  pointer-events: auto;
+  max-width: 420px;
+  padding: 9px 14px;
+  border-radius: 6px;
+  background: var(--top-bg);
+  color: var(--top-ink);
+  box-shadow: var(--shadow);
+  border-left: 4px solid var(--lamp-ok);
+  animation: toast-in .16s ease-out;
+}
+.toast.error { border-left-color: var(--lamp-err); }
+.toast.warn { border-left-color: var(--lamp-warn); }
+@keyframes toast-in { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.offline-bar { grid-area: main; align-self: start; z-index: 5; margin: 46px 16px 0; }
+
+/* ---------- 響應式 ---------- */
+@media (max-width: 1180px) {
+  .split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .split > .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
+  .andon-counts .lbl { display: none; }
+}
+@media (max-width: 900px) {
+  .app { grid-template-columns: 52px minmax(0, 1fr); grid-template-areas: "top top" "rail main" "rail cons"; }
+  .brand { width: auto; }
+  .brand .ver, .server-status .label { display: none; }
+  .sidebar { position: fixed; top: 46px; bottom: 0; left: 52px; width: min(320px, calc(100vw - 60px)); z-index: 20; box-shadow: var(--shadow); }
+  .sidebar.closed { display: none; }
+  .side-resizer { display: none; }
+  .andon-ticks { display: none; }
+  .req-head { flex-wrap: wrap; }
+  .welcome { padding: 28px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<noscript>這個控制面板需要啟用 JavaScript。</noscript>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#33404D"/><rect x="11" y="5" width="10" height="6" rx="2" fill="#F0524F"/><rect x="11" y="13" width="10" height="6" rx="2" fill="#F5B92E"/><rect x="11" y="21" width="10" height="6" rx="2" fill="#34C46A"/></svg>
+      <span>sfcs-eap-mocker</span>
+      <span class="ver" id="version"></span>
+    </div>
+    <div class="server-status" id="serverStatus">
+      <span class="dot"></span>
+      <span class="label" id="serverLabel">連線中</span>
+      <button class="addr-btn num" id="addrBtn" aria-haspopup="menu" title="機台連線位址">…</button>
+    </div>
+    <div class="andon">
+      <div class="andon-ticks" id="andonTicks" aria-label="最近 40 筆請求"></div>
+      <div class="andon-counts" id="andonCounts"></div>
+    </div>
+    <button class="icon-btn top-icon" id="themeBtn" aria-label="切換深色模式"></button>
+  </header>
+
+  <nav class="rail" aria-label="主選單">
+    <button class="rail-btn" id="railMocks" aria-pressed="true" title="模擬設定"></button>
+    <button class="rail-btn" id="railHistory" aria-pressed="false" title="請求紀錄"></button>
+  </nav>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="side-resizer" id="sideResizer" aria-hidden="true"></div>
+
+    <section class="side-panel" id="panelMocks" style="display:flex;flex-direction:column;min-height:0;flex:1">
+      <div class="side-head">
+        <h2>模擬設定</h2>
+        <button class="icon-btn" id="newMockBtn" aria-label="新增設定" title="新增設定"></button>
+      </div>
+      <div class="side-search"><input class="search" id="mockSearch" type="search" placeholder="搜尋方法或 service_key" autocomplete="off"></div>
+      <div class="side-list" id="mockTree"></div>
+    </section>
+
+    <section class="side-panel" id="panelHistory" hidden style="display:flex;flex-direction:column;min-height:0;flex:1">
+      <div class="side-head">
+        <h2>請求紀錄</h2>
+        <button class="icon-btn" id="histPauseBtn" aria-pressed="false"></button>
+        <button class="icon-btn" id="histExportBtn" aria-label="匯出目前列出的紀錄" title="匯出目前列出的紀錄"></button>
+        <button class="icon-btn" id="histClearBtn" aria-label="清除所有紀錄" title="清除所有紀錄"></button>
+      </div>
+      <div class="side-search"><input class="search" id="histSearch" type="search" placeholder="搜尋名稱、IP 或內容" autocomplete="off"></div>
+      <div class="filters">
+        <div class="seg" id="histSys" role="group" aria-label="系統">
+          <button data-v="all" aria-pressed="true">全部</button>
+          <button data-v="SFCS" aria-pressed="false">SFCS</button>
+          <button data-v="EAP" aria-pressed="false">EAP</button>
+        </div>
+        <div class="seg" id="histOutcome" role="group" aria-label="結果">
+          <button data-v="all" aria-pressed="true">全部</button>
+          <button data-v="ok" aria-pressed="false"><span class="lamp"></span>成功</button>
+          <button data-v="unknown" aria-pressed="false"><span class="lamp unknown"></span>未設定</button>
+          <button data-v="error" aria-pressed="false"><span class="lamp error"></span>錯誤</button>
+        </div>
+      </div>
+      <button class="pending" id="histPending" hidden></button>
+      <div class="side-list" id="histList"></div>
+    </section>
+  </aside>
+
+  <main class="main">
+    <div class="tabbar" id="tabbar" role="tablist" aria-label="開啟的分頁"></div>
+    <div class="tabview" id="tabview">
+      <div class="welcome" id="welcome"></div>
+    </div>
+  </main>
+
+  <section class="console" id="console">
+    <div class="console-bar">
+      <button class="console-toggle" id="consoleToggle" aria-expanded="false" aria-controls="consoleBody"><span class="chev"></span>伺服器 Log</button>
+      <span class="console-last" id="consoleLast"></span>
+      <div class="console-tools" id="consoleTools" hidden>
+        <input class="search" id="consoleSearch" type="search" placeholder="篩選 Log" autocomplete="off">
+        <button class="btn small ghost" id="consoleFollow" aria-pressed="true">自動捲動</button>
+        <button class="btn small ghost" id="consoleCopy">複製</button>
+      </div>
+    </div>
+    <pre class="console-body" id="consoleBody" hidden></pre>
+  </section>
+</div>
+
+<dialog id="dialog"></dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+ * 小工具
+ * ===================================================================== */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const enc = encodeURIComponent;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const ICON_PATHS = {
+  mocks: '<path d="M4 6.5 12 3l8 3.5-8 3.5-8-3.5Z"/><path d="m4 12 8 3.5 8-3.5"/><path d="m4 17.5 8 3.5 8-3.5"/>',
+  history: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  more: '<circle cx="6" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
+  close: '<path d="m7 7 10 10M17 7 7 17"/>',
+  chev: '<path d="m7 10 5 5 5-5"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+  moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/>',
+  pause: '<path d="M9 6v12M15 6v12"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5L8 5.5Z"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/>',
+  trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7"/>',
+  send: '<path d="M5 12h12M12 6l6 6-6 6"/>',
+  replay: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/>',
+  open: '<path d="M14 4.5h5.5V10M19.5 4.5 11 13M18 14v4.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1H10"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+};
+function icon(name, size = 18) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ""}</svg>`;
+}
+
+const store = {
+  get(key, fallback) { try { const v = localStorage.getItem("mocker." + key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem("mocker." + key, JSON.stringify(value)); } catch { /* 瀏覽器不允許儲存時忽略 */ } },
+};
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) {
+    const detail = data && typeof data === "object" && typeof data.detail === "string" ? data.detail : `伺服器回應 HTTP ${res.status}`;
+    const err = new Error(detail);
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+async function copyText(text, label = "已複製") {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.cssText = "position:fixed;left:-9999px;top:0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    toast(label);
+  } catch {
+    toast("無法存取剪貼簿，請手動選取後複製", "error");
+  }
+}
+
+function toast(msg, kind = "ok", ms = 2600) {
+  const t = document.createElement("div");
+  t.className = "toast " + (kind === "ok" ? "" : kind);
+  t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => t.remove(), ms);
+}
+
+function debounce(fn, ms) {
+  let h;
+  return (...args) => { clearTimeout(h); h = setTimeout(() => fn(...args), ms); };
+}
+
+function fmtBytes(n) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+}
+function fmtMs(ms) {
+  if (ms === null || ms === undefined) return "—";
+  return ms < 10 ? `${ms.toFixed(1)} ms` : `${Math.round(ms)} ms`;
+}
+function recDate(rec) { return (rec.time || "").slice(0, 10); }
+function recClock(rec) { return (rec.time || "").slice(11, 19); }
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function dayLabel(date) {
+  if (date === todayStr()) return "今天";
+  const y = new Date(Date.now() - 86400000);
+  const ys = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
+  if (date === ys) return "昨天";
+  return date;
+}
+const OUTCOME_LABEL = { ok: "成功", unknown: "未設定", error: "錯誤" };
+const HTTP_TEXT = { 200: "OK", 400: "Bad Request", 404: "Not Found", 405: "Method Not Allowed", 409: "Conflict", 422: "Unprocessable Entity", 500: "Internal Server Error" };
+
+/* =====================================================================
+ * 語法上色
+ * ===================================================================== */
+function hlJSON(src) {
+  const re = /("(?:\\.|[^"\\\n])*"?)(\s*:)?|\b(true|false)\b|\b(null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([{}\[\],:])/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    if (m[1] !== undefined) {
+      out += m[2] ? `<span class="t-key">${esc(m[1])}</span><span class="t-punc">${esc(m[2])}</span>` : `<span class="t-str">${esc(m[1])}</span>`;
+    } else if (m[3]) out += `<span class="t-bool">${m[3]}</span>`;
+    else if (m[4]) out += `<span class="t-null">null</span>`;
+    else if (m[5]) out += `<span class="t-num">${m[5]}</span>`;
+    else out += `<span class="t-punc">${esc(m[6])}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+
+function hlAttrs(s) {
+  const re = /([\w:.\-]+)(\s*=\s*)("[^"]*"|'[^']*')/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(s))) {
+    out += esc(s.slice(last, m.index)) + `<span class="t-attr">${esc(m[1])}</span><span class="t-punc">${esc(m[2])}</span><span class="t-str">${esc(m[3])}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(s.slice(last));
+}
+
+function hlXML(src) {
+  const re = /(<!--[\s\S]*?(?:-->|$))|(<!\[CDATA\[[\s\S]*?(?:\]\]>|$))|(<\?[\s\S]*?(?:\?>|$))|(<\/?)([A-Za-z_][\w:.\-]*)([^<>]*?)(\/?>)/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    if (m[1] || m[2] || m[3]) out += `<span class="t-com">${esc(m[0])}</span>`;
+    else out += `<span class="t-punc">${esc(m[4])}</span><span class="t-tag">${esc(m[5])}</span>${hlAttrs(m[6])}<span class="t-punc">${esc(m[7])}</span>`;
+    last = re.lastIndex;
+    if (m[0] === "") re.lastIndex++;
+  }
+  return out + esc(src.slice(last));
+}
+
+function highlight(text, lang) {
+  if (lang === "json") return hlJSON(text);
+  if (lang === "xml") return hlXML(text);
+  return esc(text);
+}
+
+function guessLang(text) {
+  const t = (text || "").trimStart();
+  if (t.startsWith("<")) return "xml";
+  if (t.startsWith("{") || t.startsWith("[")) return "json";
+  return "text";
+}
+
+function prettyJSON(text, indent = 2) {
+  try { return JSON.stringify(JSON.parse(text), null, indent); } catch { return null; }
+}
+
+function prettyXML(src) {
+  const text = (src || "").trim();
+  if (!text.startsWith("<")) return null;
+  const doc = new DOMParser().parseFromString(text, "application/xml");
+  if (doc.getElementsByTagName("parsererror").length) return null;
+  const lines = [];
+  const decl = /^<\?xml[^>]*\?>/.exec(text);
+  if (decl) lines.push(decl[0]);
+  const attrs = (el) => Array.from(el.attributes).map((a) => ` ${a.name}="${a.value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"`).join("");
+  const textEsc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const walk = (node, depth) => {
+    const pad = "  ".repeat(depth);
+    if (node.nodeType === 8) { lines.push(`${pad}<!--${node.nodeValue}-->`); return; }
+    if (node.nodeType === 4) { lines.push(`${pad}<![CDATA[${node.nodeValue}]]>`); return; }
+    if (node.nodeType === 3) { const v = node.nodeValue.trim(); if (v) lines.push(pad + textEsc(v)); return; }
+    if (node.nodeType !== 1) return;
+    const kids = Array.from(node.childNodes).filter((k) => !(k.nodeType === 3 && !k.nodeValue.trim()));
+    const open = `<${node.nodeName}${attrs(node)}`;
+    if (!kids.length) { lines.push(`${pad}${open}></${node.nodeName}>`); return; }
+    if (kids.length === 1 && kids[0].nodeType === 3) { lines.push(`${pad}${open}>${textEsc(kids[0].nodeValue.trim())}</${node.nodeName}>`); return; }
+    lines.push(`${pad}${open}>`);
+    kids.forEach((k) => walk(k, depth + 1));
+    lines.push(`${pad}</${node.nodeName}>`);
+  };
+  Array.from(doc.childNodes).forEach((n) => walk(n, 0));
+  return lines.join("\n");
+}
+
+function prettyBody(text) {
+  const lang = guessLang(text);
+  if (lang === "json") return { text: prettyJSON(text) ?? text, lang };
+  if (lang === "xml") {
+    const normalized = text.replace(/\r\n/g, "\n");
+    if (normalized.trim().includes("\n")) return { text: normalized, lang };  // 已經有排版的保留原樣
+    return { text: prettyXML(text) ?? text, lang };
+  }
+  return { text, lang };
+}
+
+/* 把 JSON.parse 的英文錯誤轉成中文說明與行號 */
+function explainJSONError(text, err) {
+  const msg = String(err && err.message || err);
+  let line = null, col = null;
+  const lc = /line (\d+) column (\d+)/.exec(msg);
+  const pos = /position (\d+)/.exec(msg);
+  if (lc) { line = +lc[1]; col = +lc[2]; }
+  else if (pos) {
+    const before = text.slice(0, +pos[1]);
+    line = before.split("\n").length;
+    col = +pos[1] - before.lastIndexOf("\n");
+  } else if (/end of (JSON|data)/i.test(msg)) {
+    line = text.split("\n").length;
+  }
+  let reason = "JSON 語法錯誤";
+  if (/end of (JSON|data)/i.test(msg)) reason = "內容不完整，可能少了右括號 } 或 ]";
+  else if (/Expected ',' or '[}\]]'/.test(msg)) reason = "少了逗號，或括號沒有成對";
+  else if (/double-quoted property name|property name/i.test(msg)) reason = "欄位名稱要用雙引號，或最後一項後面多了逗號";
+  else if (/Bad control character|control character/i.test(msg)) reason = "字串裡有換行或控制字元";
+  else if (/after JSON/i.test(msg)) reason = "最外層的 } 之後還有多餘的字元（例如多了一個逗號）";
+  else if (/Unexpected (token|non-whitespace|character)/i.test(msg)) reason = "有不該出現的字元（例如全形符號、單引號）";
+  else if (/Unterminated string/i.test(msg)) reason = "字串少了結尾的雙引號";
+  const where = line ? `第 ${line} 行${col ? `第 ${col} 欄` : ""}：` : "";
+  return { line, text: where + reason, raw: msg };
+}
+
+/* =====================================================================
+ * 程式碼編輯器 (textarea + 上色圖層，不依賴外部套件)
+ * ===================================================================== */
+class CodeEditor {
+  constructor({ value = "", lang = "json", readOnly = false, onChange = null, label = "" } = {}) {
+    this.lang = lang;
+    this.readOnly = readOnly;
+    this.onChange = onChange;
+    this.errorLine = null;
+    this._lines = -1;
+    this.el = document.createElement("div");
+    this.el.className = "code" + (readOnly ? " readonly" : "");
+    this.el.innerHTML = `<pre class="code-gutter" aria-hidden="true"></pre><div class="code-main"><pre class="code-hl"${readOnly ? ` tabindex="0" aria-label="${esc(label)}"` : ' aria-hidden="true"'}><code></code></pre>${readOnly ? "" : `<textarea class="code-input" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="${esc(label)}"></textarea>`}</div>`;
+    this.gutter = $(".code-gutter", this.el);
+    this.hl = $(".code-hl", this.el);
+    this.code = $("code", this.hl);
+    this.ta = $(".code-input", this.el);
+    this._value = "";
+    this._raf = 0;
+    if (readOnly) {
+      this.hl.addEventListener("scroll", () => { this.gutter.scrollTop = this.hl.scrollTop; });
+    } else {
+      this.ta.addEventListener("input", () => { this.scheduleRefresh(); this.onChange && this.onChange(this); });
+      this.ta.addEventListener("scroll", () => this.sync());
+      this.ta.addEventListener("keydown", (e) => this.onKey(e));
+    }
+    this.setValue(value);
+  }
+  get value() { return this.readOnly ? this._value : this.ta.value; }
+  setValue(v, lang) {
+    if (lang) this.lang = lang;
+    this._value = v ?? "";
+    if (!this.readOnly) this.ta.value = this._value;
+    this.refresh();
+  }
+  setErrorLine(n) {
+    if (n === this.errorLine) return;
+    this.errorLine = n;
+    this._lines = -1;
+    this.renderGutter();
+  }
+  scheduleRefresh() {
+    cancelAnimationFrame(this._raf);
+    this._raf = requestAnimationFrame(() => this.refresh());
+  }
+  refresh() {
+    const v = this.value;
+    this.code.innerHTML = highlight(v, this.lang) + "\n\n";
+    this.renderGutter();
+    this.sync();
+  }
+  renderGutter() {
+    const n = this.value.split("\n").length;
+    if (n === this._lines) return;
+    this._lines = n;
+    let s = "";
+    for (let i = 1; i <= n; i++) s += (i === this.errorLine ? `<span class="err">${i}</span>` : i) + "\n";
+    this.gutter.innerHTML = s + "\n\n";
+  }
+  sync() {
+    if (this.readOnly) { this.gutter.scrollTop = this.hl.scrollTop; return; }
+    this.hl.scrollTop = this.ta.scrollTop;
+    this.hl.scrollLeft = this.ta.scrollLeft;
+    this.gutter.scrollTop = this.ta.scrollTop;
+  }
+  focus() { (this.ta || this.hl).focus(); }
+  insert(text) {
+    const ta = this.ta;
+    ta.focus();
+    if (!document.execCommand("insertText", false, text)) {
+      ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, "end");
+      ta.dispatchEvent(new Event("input"));
+    }
+  }
+  onKey(e) {
+    const ta = this.ta;
+    if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      if (e.shiftKey) {
+        const start = ta.value.lastIndexOf("\n", ta.selectionStart - 1) + 1;
+        const lead = /^ {1,4}/.exec(ta.value.slice(start));
+        if (lead) {
+          const s = ta.selectionStart, en = ta.selectionEnd;
+          ta.setSelectionRange(start, start + lead[0].length);
+          this.insert("");
+          ta.setSelectionRange(Math.max(start, s - lead[0].length), Math.max(start, en - lead[0].length));
+        }
+      } else {
+        this.insert("    ");
+      }
+      return;
+    }
+    if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && ta.selectionStart === ta.selectionEnd) {
+      const pos = ta.selectionStart;
+      const lineStart = ta.value.lastIndexOf("\n", pos - 1) + 1;
+      const indent = /^[ \t]*/.exec(ta.value.slice(lineStart))[0];
+      const prev = ta.value.slice(lineStart, pos).trimEnd().slice(-1);
+      const next = ta.value.slice(pos).trimStart().charAt(0);
+      e.preventDefault();
+      if (this.lang === "json" && (prev === "{" || prev === "[")) {
+        const inner = indent + "    ";
+        if ((prev === "{" && next === "}") || (prev === "[" && next === "]")) {
+          this.insert("\n" + inner + "\n" + indent);
+          ta.setSelectionRange(pos + 1 + inner.length, pos + 1 + inner.length);
+        } else {
+          this.insert("\n" + inner);
+        }
+      } else {
+        this.insert("\n" + indent);
+      }
+    }
+  }
+}
+
+/* =====================================================================
+ * 狀態
+ * ===================================================================== */
+const state = {
+  info: null,
+  online: null,
+  mocks: { SFCS: {}, EAP: {} },
+  mocksSig: "",
+  traffic: [],
+  lastId: 0,
+  epoch: null,
+  freshIds: new Set(),
+  view: "mocks",
+  tabs: [],
+  activeId: null,
+  collapsed: store.get("collapsed", { SFCS: false, EAP: false, UNKNOWN: false }),
+  mockQuery: "",
+  hist: { sys: "all", outcome: "all", q: "", paused: false, shownIds: null },
+  console: { open: store.get("consoleOpen", false), follow: true, q: "", text: "" },
+};
+
+const SYS = {
+  SFCS: { cls: "sfcs", proto: "SOAP", path: () => state.info?.sfcs_path || "/ShoeMES.WebService/webservice.asmx" },
+  EAP: { cls: "eap", proto: "JSON", path: () => state.info?.eap_path || "/EAP.WebService/webservice.json" },
+};
+
+function baseUrl() {
+  const local = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(location.hostname);
+  if (!local || !state.info || !state.info.addresses.length) return location.origin;
+  const port = state.info.port;
+  return `http://${state.info.addresses[0]}${port && port !== 80 ? ":" + port : ""}`;
+}
+function endpointUrl(sys) { return baseUrl() + SYS[sys].path(); }
+
+function sysTag(sys, extra = "") {
+  const cls = SYS[sys] ? SYS[sys].cls : "other";
+  return `<span class="sys-tag ${cls} ${extra}">${esc(sys || "?")}</span>`;
+}
+
+function callsFor(sys, key) {
+  return state.traffic.filter((r) => r.system === sys && r.name === key);
+}
+
+function unknownList() {
+  const map = new Map();
+  for (const r of state.traffic) {
+    if (r.outcome !== "unknown" || !r.name || !SYS[r.system]) continue;
+    if (state.mocks[r.system] && r.name in state.mocks[r.system]) continue;
+    const k = r.system + "|" + r.name;
+    const cur = map.get(k) || { sys: r.system, name: r.name, count: 0, last: r.time };
+    cur.count++;
+    cur.last = r.time;
+    map.set(k, cur);
+  }
+  return Array.from(map.values()).sort((a, b) => (a.last < b.last ? 1 : -1));
+}
+
+/* =====================================================================
+ * 資料同步
+ * ===================================================================== */
+function setOnline(on) {
+  if (state.online === on) return;
+  const prev = state.online;
+  state.online = on;
+  $("#serverStatus").classList.toggle("offline", !on);
+  $("#serverLabel").textContent = on ? "執行中" : "連不到伺服器";
+  if (!on) toast("連不到伺服器，請確認 server.py 還在執行", "error", 5000);
+  else if (prev === false) toast("已重新連上伺服器");
+}
+
+async function loadInfo() {
+  try {
+    state.info = await api("/api/info");
+    setOnline(true);
+    $("#version").textContent = "v" + state.info.version;
+    const host = baseUrl().replace(/^https?:\/\//, "");
+    $("#addrBtn").innerHTML = `${icon("link", 14)}<span>${esc(host)}</span>`;
+    renderWelcome();
+    state.tabs.forEach((t) => t.type === "mock" && renderMockUrl(t));
+  } catch { setOnline(false); }
+}
+
+async function loadMocks(initial = false) {
+  try {
+    const data = await api("/api/mocks");
+    setOnline(true);
+    const sig = JSON.stringify(data);
+    if (sig === state.mocksSig) return;
+    state.mocksSig = sig;
+    state.mocks = { SFCS: data.SFCS || {}, EAP: data.EAP || {} };
+    if (!initial) state.tabs.forEach((t) => t.type === "mock" && syncMockTab(t));
+    renderMockTree();
+  } catch { setOnline(false); }
+}
+
+async function loadTraffic() {
+  try {
+    let data = await api(`/api/traffic?after=${state.epoch === null ? 0 : state.lastId}`);
+    setOnline(true);
+    if (state.epoch !== null && data.epoch !== state.epoch) {
+      state.traffic = [];
+      data = await api("/api/traffic?after=0");
+    }
+    const firstLoad = state.epoch === null;
+    state.epoch = data.epoch;
+    state.lastId = data.last_id;
+    if (data.items.length || firstLoad) {
+      state.traffic.push(...data.items);
+      if (state.traffic.length > (state.info?.max_traffic || 500)) state.traffic.splice(0, state.traffic.length - (state.info?.max_traffic || 500));
+      if (!firstLoad) data.items.forEach((r) => state.freshIds.add(r.id));
+      onTrafficChanged(firstLoad);
+    }
+  } catch { setOnline(false); }
+}
+
+async function loadLogs() {
+  try {
+    const text = await fetch("/api/logs").then((r) => r.text());
+    if (text === state.console.text) return;
+    state.console.text = text;
+    renderConsole();
+  } catch { /* 由其他輪詢顯示離線 */ }
+}
+
+function startPolling() {
+  const loop = async (fn, ms) => { for (;;) { await fn(); await sleep(ms); } };
+  loop(loadTraffic, 1000);
+  loop(loadMocks, 4000);
+  loop(loadInfo, 15000);
+  loop(async () => { if (state.console.open) await loadLogs(); }, 1500);
+  loop(async () => { if (!state.console.open) await loadLogs(); }, 6000);
+}
+
+function onTrafficChanged(firstLoad) {
+  renderAndon(firstLoad);
+  renderHistory();
+  renderMockTree();
+  state.tabs.forEach((t) => { if (t.type === "mock") renderCalls(t); });
+  renderTabbar();
+  state.freshIds.clear();
+}
+
+/* =====================================================================
+ * 頂端列：位址、三色燈號
+ * ===================================================================== */
+function renderAndon(firstLoad) {
+  const recent = state.traffic.slice(-40);
+  let html = "";
+  for (let i = recent.length; i < 40; i++) html += '<span class="tick empty"></span>';
+  for (const r of recent) {
+    const fresh = !firstLoad && state.freshIds.has(r.id) ? " fresh" : "";
+    const title = `${recClock(r)}  ${r.system}  ${r.name || "(無法辨識)"}  ${OUTCOME_LABEL[r.outcome] || r.outcome}`;
+    html += `<button class="tick ${esc(r.outcome)}${fresh}" data-id="${r.id}" title="${esc(title)}" aria-label="${esc(title)}"></button>`;
+  }
+  $("#andonTicks").innerHTML = html;
+
+  const c = { ok: 0, unknown: 0, error: 0 };
+  state.traffic.forEach((r) => { if (r.outcome in c) c[r.outcome]++; });
+  $("#andonCounts").innerHTML = ["ok", "unknown", "error"].map((k) =>
+    `<button class="count-btn" data-outcome="${k}" title="在請求紀錄中只看「${OUTCOME_LABEL[k]}」"><span class="lamp ${k}" style="background:var(--lamp-${k === "ok" ? "ok" : k === "unknown" ? "warn" : "err"})"></span><span class="num">${c[k]}</span><span class="lbl">${OUTCOME_LABEL[k]}</span></button>`
+  ).join("");
+
+  const errBadge = c.error + c.unknown;
+  const rail = $("#railHistory");
+  rail.innerHTML = icon("history", 21) + (errBadge ? `<span class="badge num">${errBadge > 99 ? "99+" : errBadge}</span>` : "");
+  rail.title = errBadge ? `請求紀錄（${c.error} 筆錯誤、${c.unknown} 筆未設定）` : "請求紀錄";
+}
+
+function showAddrMenu(anchor) {
+  if (!state.info) return;
+  const addrs = state.info.addresses.length ? state.info.addresses : [location.hostname];
+  const port = state.info.port && state.info.port !== 80 ? ":" + state.info.port : "";
+  let html = `<div class="menu-caption">機台要連的網址</div>`;
+  for (const sys of ["SFCS", "EAP"]) {
+    html += `<button data-copy="${esc(endpointUrl(sys))}">${sysTag(sys)}<code>${esc(SYS[sys].path())}</code><span class="spacer"></span>${icon("copy", 15)}</button>`;
+  }
+  html += `<hr><div class="menu-caption">這台電腦的 IP（Port ${state.info.port}）</div>`;
+  for (const a of addrs) html += `<button data-copy="http://${esc(a)}${port}">${esc(a)}${port}<span class="spacer"></span>${icon("copy", 15)}</button>`;
+  openMenu(anchor, html, (btn) => copyText(btn.dataset.copy, "已複製 " + btn.dataset.copy));
+}
+
+/* =====================================================================
+ * 側欄：模擬設定
+ * ===================================================================== */
+function renderMockTree() {
+  const q = state.mockQuery.trim().toLowerCase();
+  const active = activeTab();
+  let html = "";
+  for (const sys of ["SFCS", "EAP"]) {
+    const keys = Object.keys(state.mocks[sys] || {});
+    const shown = q ? keys.filter((k) => k.toLowerCase().includes(q)) : keys;
+    const open = q ? true : !state.collapsed[sys];
+    html += `<div class="group">
+      <div class="group-head">
+        <button class="group-toggle" data-toggle="${sys}" aria-expanded="${open}"><span class="chev">${icon("chev", 16)}</span><span class="sys-swatch ${SYS[sys].cls}"></span>${sys}<span class="proto">${SYS[sys].proto}</span><span class="cnt num">${q ? `${shown.length}/${keys.length}` : keys.length}</span></button>
+        <button class="icon-btn small" data-new="${sys}" aria-label="新增 ${sys} 設定" title="新增 ${sys} 設定">${icon("plus", 16)}</button>
+      </div>`;
+    if (open) {
+      html += `<ul class="items">`;
+      for (const k of shown) {
+        const tab = state.tabs.find((t) => t.id === mockTabId(sys, k));
+        const isActive = active && active.id === mockTabId(sys, k);
+        const n = callsFor(sys, k).length;
+        html += `<li>
+          <button class="item${isActive ? " active" : ""}" data-open="${sys}" data-key="${esc(k)}" title="${esc(k)}">
+            <span class="name">${esc(k)}</span>
+            ${tab && tab.dirty ? '<span class="dirty" title="有未儲存的修改"></span>' : ""}
+            ${n ? `<span class="calls num" title="最近紀錄中被呼叫 ${n} 次">${n}</span>` : ""}
+          </button>
+          <button class="icon-btn small item-more" data-more="${sys}" data-key="${esc(k)}" aria-label="${esc(k)} 的更多動作" aria-haspopup="menu">${icon("more", 16)}</button>
+        </li>`;
+      }
+      if (!shown.length) html += `<li class="side-empty" style="padding:6px 10px;color:var(--ink-3)">${q ? "沒有符合的項目" : "還沒有任何設定"}</li>`;
+      html += `</ul>`;
+    }
+    html += `</div>`;
+  }
+
+  const unknown = unknownList().filter((u) => !q || u.name.toLowerCase().includes(q));
+  if (unknown.length) {
+    const open = !state.collapsed.UNKNOWN;
+    html += `<div class="group unknown-group">
+      <div class="group-head">
+        <button class="group-toggle" data-toggle="UNKNOWN" aria-expanded="${open}"><span class="chev">${icon("chev", 16)}</span><span class="lamp unknown"></span>機台有呼叫但還沒設定<span class="cnt num">${unknown.length}</span></button>
+      </div>`;
+    if (open) {
+      html += `<ul class="items">`;
+      for (const u of unknown) {
+        html += `<li><div class="unknown-row">${sysTag(u.sys)}<span class="name" title="${esc(u.name)}">${esc(u.name)}</span><span class="times num">${u.count} 次</span><button class="btn small" data-create-unknown="${u.sys}" data-key="${esc(u.name)}">建立</button></div></li>`;
+      }
+      html += `</ul>`;
+    }
+    html += `</div>`;
+  }
+  const tree = $("#mockTree");
+  const scroll = tree.scrollTop;
+  tree.innerHTML = html;
+  tree.scrollTop = scroll;
+}
+
+$("#mockTree").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.toggle) {
+    state.collapsed[b.dataset.toggle] = !state.collapsed[b.dataset.toggle];
+    store.set("collapsed", state.collapsed);
+    renderMockTree();
+  } else if (b.dataset.new) {
+    createMockDialog(b.dataset.new);
+  } else if (b.dataset.open) {
+    openMock(b.dataset.open, b.dataset.key);
+    closeSidebarOnMobile();
+  } else if (b.dataset.more) {
+    showItemMenu(b, b.dataset.more, b.dataset.key);
+  } else if (b.dataset.createUnknown) {
+    createMockDialog(b.dataset.createUnknown, b.dataset.key);
+  }
+});
+$("#mockTree").addEventListener("contextmenu", (e) => {
+  const b = e.target.closest("[data-open]");
+  if (!b) return;
+  e.preventDefault();
+  showItemMenu(b, b.dataset.open, b.dataset.key, { x: e.clientX, y: e.clientY });
+});
+$("#mockSearch").addEventListener("input", (e) => { state.mockQuery = e.target.value; renderMockTree(); });
+$("#newMockBtn").innerHTML = icon("plus");
+$("#newMockBtn").addEventListener("click", () => createMockDialog());
+
+function showItemMenu(anchor, sys, key, at) {
+  const html = `
+    <button data-a="open">${icon("open", 16)}開啟</button>
+    <button data-a="rename">重新命名</button>
+    <button data-a="dup">${icon("copy", 16)}建立副本</button>
+    <hr>
+    <button data-a="delete" class="danger">${icon("trash", 16)}刪除</button>`;
+  openMenu(anchor, html, (btn) => {
+    const a = btn.dataset.a;
+    if (a === "open") openMock(sys, key);
+    if (a === "rename") renameMockDialog(sys, key);
+    if (a === "dup") duplicateMockDialog(sys, key);
+    if (a === "delete") deleteMockDialog(sys, key);
+  }, at);
+}
+
+/* =====================================================================
+ * 側欄：請求紀錄
+ * ===================================================================== */
+function filteredTraffic() {
+  const { sys, outcome, q } = state.hist;
+  const ql = q.trim().toLowerCase();
+  return state.traffic.filter((r) =>
+    (sys === "all" || r.system === sys) &&
+    (outcome === "all" || r.outcome === outcome) &&
+    (!ql || (r.name || "").toLowerCase().includes(ql) || (r.client_ip || "").includes(ql) ||
+      (r.request_body || "").toLowerCase().includes(ql) || (r.response_body || "").toLowerCase().includes(ql) || (r.note || "").toLowerCase().includes(ql))
+  );
+}
+
+function renderHistory() {
+  const list = $("#histList");
+  const h = state.hist;
+  let items = filteredTraffic();
+  if (h.paused && h.shownIds) {
+    const pending = items.filter((r) => !h.shownIds.has(r.id)).length;
+    items = items.filter((r) => h.shownIds.has(r.id));
+    const pb = $("#histPending");
+    pb.hidden = !pending;
+    pb.textContent = `有 ${pending} 筆新紀錄，點這裡顯示`;
+  } else {
+    $("#histPending").hidden = true;
+  }
+  const active = activeTab();
+  if (!state.traffic.length) {
+    list.innerHTML = `<div class="side-empty"><p>還沒有收到任何請求。</p><p>機台送出請求後，會即時出現在這裡。連線網址請點上方的 IP 查看。</p></div>`;
+    return;
+  }
+  if (!items.length) {
+    list.innerHTML = `<div class="side-empty"><p>沒有符合條件的紀錄。</p><p><button class="btn small" id="histResetFilters">清除篩選條件</button></p></div>`;
+    return;
+  }
+  let html = "", day = "";
+  for (let i = items.length - 1; i >= 0; i--) {
+    const r = items[i];
+    const d = recDate(r);
+    if (d !== day) { day = d; html += `<div class="day-head">${esc(dayLabel(d))}</div>`; }
+    const isActive = active && active.id === trafficTabId(r.id);
+    html += `<button class="hrow ${esc(r.outcome)}${isActive ? " active" : ""}" data-id="${r.id}">
+      <span class="h-name${r.name ? "" : " none"}">${esc(r.name || "無法辨識的請求")}</span>
+      <span class="h-time num">${recClock(r)}</span>
+      <span class="h-sub">${sysTag(r.system)}<span class="num">${esc(r.client_ip)}</span>${r.from_ui ? '<span class="ui-tag">介面測試</span>' : ""}${r.status !== 200 ? `<span class="num">HTTP ${r.status}</span>` : ""}</span>
+      <span class="h-ms num">${fmtMs(r.duration_ms)}</span>
+    </button>`;
+  }
+  const scroll = list.scrollTop;
+  list.innerHTML = html;
+  list.scrollTop = scroll;
+}
+
+$("#histList").addEventListener("click", (e) => {
+  if (e.target.id === "histResetFilters") { resetHistFilters(); return; }
+  const row = e.target.closest(".hrow");
+  if (row) { openTraffic(+row.dataset.id); closeSidebarOnMobile(); }
+});
+$("#histSearch").addEventListener("input", debounce((e) => { state.hist.q = e.target.value; renderHistory(); }, 150));
+function bindSeg(id, key) {
+  $(id).addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    setSeg(id, b.dataset.v);
+    state.hist[key] = b.dataset.v;
+    renderHistory();
+  });
+}
+function setSeg(id, v) { $$(id + " button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === v))); }
+bindSeg("#histSys", "sys");
+bindSeg("#histOutcome", "outcome");
+function resetHistFilters() {
+  state.hist.sys = "all"; state.hist.outcome = "all"; state.hist.q = "";
+  setSeg("#histSys", "all"); setSeg("#histOutcome", "all"); $("#histSearch").value = "";
+  renderHistory();
+}
+function setHistPaused(p) {
+  state.hist.paused = p;
+  state.hist.shownIds = p ? new Set(filteredTraffic().map((r) => r.id)) : null;
+  const b = $("#histPauseBtn");
+  b.innerHTML = icon(p ? "play" : "pause");
+  b.setAttribute("aria-pressed", String(p));
+  b.title = b.ariaLabel = p ? "繼續即時更新" : "暫停即時更新（方便閱讀）";
+  renderHistory();
+}
+$("#histPauseBtn").addEventListener("click", () => setHistPaused(!state.hist.paused));
+$("#histPending").addEventListener("click", () => setHistPaused(false));
+$("#histExportBtn").innerHTML = icon("download");
+$("#histExportBtn").addEventListener("click", () => {
+  const items = filteredTraffic();
+  if (!items.length) { toast("目前沒有可以匯出的紀錄", "warn"); return; }
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}_${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}${String(d.getSeconds()).padStart(2, "0")}`;
+  const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `請求紀錄_${stamp}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`已匯出 ${items.length} 筆紀錄`);
+});
+$("#histClearBtn").innerHTML = icon("trash");
+$("#histClearBtn").addEventListener("click", async () => {
+  const ok = await confirmDialog({
+    title: "清除所有請求紀錄？",
+    body: `會刪除伺服器上全部 ${state.traffic.length} 筆紀錄，其他人的畫面也會一起清空，而且無法復原。伺服器 Log（sfcs_server_logs.json）不受影響。`,
+    confirm: "清除紀錄",
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    await api("/api/traffic", { method: "DELETE" });
+    state.traffic = [];
+    state.tabs.filter((t) => t.type === "traffic").forEach((t) => closeTab(t.id, true));
+    await loadTraffic();
+    onTrafficChanged(true);
+    toast("已清除請求紀錄");
+  } catch (err) { toast(err.message, "error"); }
+});
+
+/* =====================================================================
+ * 分頁
+ * ===================================================================== */
+const mockTabId = (sys, key) => `m|${sys}|${key}`;
+const trafficTabId = (id) => `t|${id}`;
+function activeTab() { return state.tabs.find((t) => t.id === state.activeId) || null; }
+
+function renderTabbar() {
+  const bar = $("#tabbar");
+  bar.innerHTML = state.tabs.map((t) => {
+    const isActive = t.id === state.activeId;
+    if (t.type === "mock") {
+      return `<div class="tab ${SYS[t.sys].cls}${isActive ? " active" : ""}${t.dirty ? " dirty" : ""}" role="tab" aria-selected="${isActive}" data-tab="${esc(t.id)}" tabindex="0" title="${esc(t.sys + "  " + t.key)}">
+        ${sysTag(t.sys)}<span class="tab-label">${esc(t.key)}</span>
+        <span class="tab-close" data-close="${esc(t.id)}" role="button" aria-label="關閉 ${esc(t.key)}">${t.dirty ? '<span class="dirty-dot"></span>' : ""}${icon("close", 14)}</span>
+      </div>`;
+    }
+    const r = t.rec;
+    return `<div class="tab ${SYS[r.system] ? SYS[r.system].cls : ""}${isActive ? " active" : ""}" role="tab" aria-selected="${isActive}" data-tab="${esc(t.id)}" tabindex="0" title="${esc(`${recClock(r)} ${r.name || "無法辨識的請求"}`)}">
+      <span class="lamp ${esc(r.outcome)} h-lamp"></span><span class="tab-label">${esc(r.name || "無法辨識的請求")}</span><span class="num" style="color:var(--ink-3);font-size:12px">${recClock(r)}</span>
+      <span class="tab-close" data-close="${esc(t.id)}" role="button" aria-label="關閉這筆紀錄">${icon("close", 14)}</span>
+    </div>`;
+  }).join("");
+  const act = $(".tab.active", bar);
+  if (act) act.scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (state.ready) store.set("tabs", state.tabs.filter((t) => t.type === "mock").map((t) => [t.sys, t.key]));
+}
+
+$("#tabbar").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-close]");
+  if (c) { e.stopPropagation(); closeTab(c.dataset.close); return; }
+  const t = e.target.closest("[data-tab]");
+  if (t) activate(t.dataset.tab);
+});
+$("#tabbar").addEventListener("auxclick", (e) => {
+  const t = e.target.closest("[data-tab]");
+  if (t && e.button === 1) closeTab(t.dataset.tab);
+});
+$("#tabbar").addEventListener("keydown", (e) => {
+  const t = e.target.closest("[data-tab]");
+  if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); activate(t.dataset.tab); }
+});
+
+function activate(id) {
+  state.activeId = id;
+  state.tabs.forEach((t) => { t.el.hidden = t.id !== id; });
+  $("#welcome").hidden = !!activeTab();
+  renderTabbar();
+  renderMockTree();
+  renderHistory();
+  const t = activeTab();
+  if (t && t.type === "mock") requestAnimationFrame(() => { t.editor.refresh(); t.reqEditor.refresh(); });
+}
+
+async function closeTab(id, silent = false) {
+  const idx = state.tabs.findIndex((t) => t.id === id);
+  if (idx < 0) return;
+  const t = state.tabs[idx];
+  if (!silent && t.type === "mock" && t.dirty) {
+    const choice = await choiceDialog({
+      title: `「${t.key}」有未儲存的修改`,
+      body: "關閉後，這次的修改會遺失。",
+      choices: [
+        { value: "cancel", label: "取消" },
+        { value: "discard", label: "不儲存，直接關閉", kind: "ghost" },
+        { value: "save", label: "儲存後關閉", kind: "primary" },
+      ],
+    });
+    if (choice === "cancel" || !choice) return;
+    if (choice === "save" && !(await saveMock(t))) return;
+  }
+  t.el.remove();
+  state.tabs.splice(idx, 1);
+  if (state.activeId === id) {
+    const next = state.tabs[idx] || state.tabs[idx - 1];
+    state.activeId = next ? next.id : null;
+  }
+  activate(state.activeId);
+}
+
+/* =====================================================================
+ * 模擬設定分頁
+ * ===================================================================== */
+function defaultRequest(sys, key) {
+  if (sys === "SFCS") {
+    const ns = state.info?.soap_namespace || "http://localhost/ShoeMES.WebService/WebService";
+    return `<?xml version="1.0" encoding="utf-8"?>
+<soap12:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap12="http://www.w3.org/2003/05/soap-envelope">
+  <soap12:Body>
+    <${key} xmlns="${ns}">
+    </${key}>
+  </soap12:Body>
+</soap12:Envelope>`;
+  }
+  const d = new Date();
+  const reqId = `REQ_UI_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}${String(d.getSeconds()).padStart(2, "0")}`;
+  return JSON.stringify({
+    req_id: reqId,
+    service_key: key,
+    language: "en",
+    condition: JSON.stringify({ MESSAGE_ID: key, REQ_ID: reqId }),
+  }, null, 4);
+}
+
+function newTemplate(sys, key) {
+  return sys === "SFCS" ? { [`${key}Result`]: "OK" } : { RESULT: "0", REQ_ID: "", MESSAGE: "" };
+}
+
+function openMock(sys, key, opts = {}) {
+  if (!(key in (state.mocks[sys] || {}))) { toast(`找不到「${key}」，可能已被刪除`, "error"); return; }
+  const id = mockTabId(sys, key);
+  let t = state.tabs.find((x) => x.id === id);
+  if (!t) {
+    t = createMockTab(sys, key);
+    state.tabs.push(t);
+    $("#tabview").appendChild(t.el);
+  }
+  activate(id);
+  if (opts.subtab) setSubtab(t, opts.subtab);
+  if (opts.request !== undefined) { t.reqEditor.setValue(opts.request, guessLang(opts.request) === "xml" ? "xml" : "json"); }
+  return t;
+}
+
+function createMockTab(sys, key) {
+  const t = {
+    id: mockTabId(sys, key), type: "mock", sys, key,
+    original: state.mocks[sys][key],
+    dirty: false, parsed: null, parseError: null,
+    deleted: false, conflict: null, result: null, sending: false,
+    subtab: "response",
+  };
+  const el = document.createElement("section");
+  el.className = "tabpane";
+  el.innerHTML = `
+    <div class="req-head">
+      ${sysTag(sys)}
+      <h2 data-slot="title"></h2>
+      <span class="unsaved" data-slot="unsaved" hidden>未儲存</span>
+      <div class="req-actions">
+        <button class="btn ghost" data-act="revert" disabled>還原</button>
+        <button class="btn" data-act="save" disabled>儲存 <kbd>Ctrl S</kbd></button>
+      </div>
+    </div>
+    <div data-slot="banner"></div>
+    <div class="urlbar">
+      <div class="url-field"><span class="verb">POST</span><span class="url-text" data-slot="url"></span>
+        <button class="icon-btn" data-act="copy-url" aria-label="複製網址" title="複製網址">${icon("copy", 16)}</button></div>
+      <button class="btn primary send-btn" data-act="send">${icon("send", 16)}送出 <kbd>Ctrl ↵</kbd></button>
+    </div>
+    <div class="subtabs" role="tablist">
+      <button class="subtab" role="tab" data-sub="response" aria-selected="true">回應內容</button>
+      <button class="subtab" role="tab" data-sub="request" aria-selected="false">測試請求</button>
+      <button class="subtab" role="tab" data-sub="calls" aria-selected="false">呼叫紀錄 <span class="cnt num" data-slot="calls-count">0</span></button>
+    </div>
+    <div class="sub-body">
+      <div class="sub" data-panel="response">
+        <div class="split${sys === "SFCS" ? "" : " single"}">
+          <div class="pane">
+            <div class="pane-bar"><span class="pane-title">回應設定（JSON）</span><span class="valid" data-slot="valid"></span><span class="spacer"></span>
+              <button class="btn small ghost" data-act="format">格式化</button></div>
+            <div data-slot="editor" class="pane" style="flex:1"></div>
+            <div class="edit-error" data-slot="edit-error" hidden></div>
+          </div>
+          ${sys === "SFCS" ? `<div class="pane">
+            <div class="pane-bar"><span class="pane-title">機台會收到的 XML</span><span class="valid" data-slot="preview-note"></span><span class="spacer"></span>
+              <button class="icon-btn small" data-act="copy-preview" aria-label="複製 XML" title="複製 XML">${icon("copy", 15)}</button></div>
+            <div data-slot="preview" class="pane" style="flex:1"></div>
+          </div>` : ""}
+        </div>
+      </div>
+      <div class="sub" data-panel="request" hidden>
+        <div class="pane" style="flex:1">
+          <div class="pane-bar"><span class="pane-title">按「送出」時要送的內容</span><span class="spacer"></span>
+            <button class="btn small ghost" data-act="req-last">載入最近一次機台請求</button>
+            <button class="btn small ghost" data-act="req-template">還原成範本</button></div>
+          <div data-slot="req-editor" class="pane" style="flex:1"></div>
+        </div>
+      </div>
+      <div class="sub" data-panel="calls" hidden><div class="calls" data-slot="calls"></div></div>
+    </div>
+    <div class="resp-resizer" data-act="resize" aria-hidden="true"></div>
+    <div class="resp" data-slot="resp">
+      <div class="pane-bar"><span class="pane-title">回應</span><div class="resp-meta" data-slot="resp-meta"></div><span class="spacer"></span>
+        <span class="mini-seg" data-slot="resp-mode" hidden><button data-mode="pretty" aria-pressed="true">格式化</button><button data-mode="raw" aria-pressed="false">原始</button></span>
+        <button class="icon-btn small" data-act="copy-resp" aria-label="複製回應" title="複製回應" hidden>${icon("copy", 15)}</button></div>
+      <div data-slot="resp-body" class="pane" style="flex:1"></div>
+    </div>`;
+  t.el = el;
+  t.slot = (n) => $(`[data-slot="${n}"]`, el);
+  t.slot("title").textContent = key;
+
+  t.editor = new CodeEditor({ lang: "json", value: JSON.stringify(t.original, null, 4), onChange: () => onMockEdit(t), label: `${key} 的回應設定` });
+  t.slot("editor").appendChild(t.editor.el);
+  t.reqEditor = new CodeEditor({ lang: sys === "SFCS" ? "xml" : "json", value: defaultRequest(sys, key), label: "測試請求內容" });
+  t.slot("req-editor").appendChild(t.reqEditor.el);
+  if (sys === "SFCS") {
+    t.preview = new CodeEditor({ lang: "xml", readOnly: true, label: "XML 預覽" });
+    t.slot("preview").appendChild(t.preview.el);
+  }
+  t.respMode = "pretty";
+  t.respView = new CodeEditor({ lang: "text", readOnly: true, label: "回應內容" });
+  t.updatePreview = debounce(() => updatePreview(t), 220);
+
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act],[data-sub],[data-mode]");
+    if (!b) return;
+    if (b.dataset.sub) { setSubtab(t, b.dataset.sub); return; }
+    if (b.dataset.mode) { t.respMode = b.dataset.mode; renderResp(t); return; }
+    const a = b.dataset.act;
+    if (a === "save") saveMock(t);
+    else if (a === "revert") revertMock(t);
+    else if (a === "send") sendMock(t);
+    else if (a === "format") formatMock(t);
+    else if (a === "copy-url") copyText(endpointUrl(sys), "已複製網址");
+    else if (a === "copy-preview") copyText(t.preview.value, "已複製 XML");
+    else if (a === "copy-resp" && t.result) copyText(t.result.body, "已複製回應");
+    else if (a === "req-template") { t.reqEditor.setValue(defaultRequest(sys, t.key)); toast("已還原成範本"); }
+    else if (a === "req-last") loadLastRequest(t);
+    else if (a === "reload-server") { t.original = state.mocks[sys][t.key]; t.editor.setValue(JSON.stringify(t.original, null, 4)); t.conflict = null; onMockEdit(t); }
+    else if (a === "keep-mine") { t.conflict = null; renderBanner(t); }
+    else if (a === "open-calls") openTraffic(+b.dataset.id);
+  });
+  el.addEventListener("mousedown", (e) => {
+    if (e.target.dataset.act === "resize") startRespResize(e, t);
+  });
+  const savedH = store.get("respHeight", null);
+  if (savedH) t.slot("resp").style.height = savedH + "px";
+
+  renderMockUrl(t);
+  onMockEdit(t);
+  if (sys === "SFCS") updatePreview(t);
+  renderCalls(t);
+  renderResp(t);
+  return t;
+}
+
+function renderMockUrl(t) {
+  const base = baseUrl();
+  t.slot("url").innerHTML = `${esc(base)}<b>${esc(SYS[t.sys].path())}</b>${t.sys === "SFCS" ? `<span style="color:var(--ink-3)">  →  ${esc(t.key)}</span>` : `<span style="color:var(--ink-3)">  →  service_key: ${esc(t.key)}</span>`}`;
+}
+
+function setSubtab(t, sub) {
+  t.subtab = sub;
+  $$(".subtab", t.el).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sub === sub)));
+  $$("[data-panel]", t.el).forEach((p) => { p.hidden = p.dataset.panel !== sub; });
+  if (sub === "request") requestAnimationFrame(() => t.reqEditor.refresh());
+  if (sub === "response") requestAnimationFrame(() => t.editor.refresh());
+}
+
+function onMockEdit(t) {
+  const text = t.editor.value;
+  let parsed = null, error = null;
+  try {
+    parsed = JSON.parse(text);
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      error = { line: 1, text: "最外層必須是用 { } 包起來的物件" };
+      parsed = null;
+    }
+  } catch (err) {
+    error = explainJSONError(text, err);
+  }
+  t.parsed = parsed;
+  t.parseError = error;
+  const wasDirty = t.dirty;
+  t.dirty = t.deleted || error !== null || JSON.stringify(parsed) !== JSON.stringify(t.original);
+  t.editor.setErrorLine(error ? error.line : null);
+  const v = t.slot("valid");
+  v.className = "valid " + (error ? "bad" : "ok");
+  v.textContent = error ? "JSON 有錯誤，暫時不能儲存" : "JSON 格式正確";
+  const strip = t.slot("edit-error");
+  strip.hidden = !error;
+  strip.textContent = error ? error.text : "";
+  strip.title = error && error.raw ? error.raw : "";
+  $('[data-act="save"]', t.el).disabled = !!error || !t.dirty;
+  $('[data-act="revert"]', t.el).disabled = !t.dirty || t.deleted;
+  t.slot("unsaved").hidden = !t.dirty;
+  if (t.sys === "SFCS") t.updatePreview();
+  if (wasDirty !== t.dirty) { renderTabbar(); renderMockTree(); }
+  renderBanner(t);
+}
+
+async function updatePreview(t) {
+  const note = t.slot("preview-note");
+  if (!t.parsed) {
+    note.className = "valid bad";
+    note.textContent = "JSON 有錯，暫停更新預覽";
+    t.preview.el.style.opacity = ".55";
+    return;
+  }
+  try {
+    const res = await fetch("/api/preview/sfcs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ method: t.key, data: t.parsed }) });
+    const xml = await res.text();
+    if (!res.ok) throw new Error(xml);
+    t.preview.setValue(xml);
+    t.preview.el.style.opacity = "";
+    note.className = "valid";
+    note.textContent = t.dirty ? "預覽的是編輯中的內容" : "";
+    note.style.color = "var(--ink-3)";
+  } catch {
+    note.className = "valid bad";
+    note.textContent = "無法產生預覽";
+  }
+}
+
+function renderBanner(t) {
+  const slot = t.slot("banner");
+  if (t.deleted) {
+    slot.innerHTML = `<div class="banner error"><span class="msg">這個項目已經在伺服器上被刪除了。按「儲存」會用目前的內容重新建立。</span></div>`;
+  } else if (t.conflict) {
+    slot.innerHTML = `<div class="banner"><span class="msg">其他人剛修改了「${esc(t.key)}」，你這邊還有未儲存的修改。</span>
+      <button class="btn small" data-act="reload-server">改用最新版本</button><button class="btn small ghost" data-act="keep-mine">保留我的修改</button></div>`;
+  } else {
+    slot.innerHTML = "";
+  }
+}
+
+function syncMockTab(t) {
+  const current = state.mocks[t.sys][t.key];
+  if (current === undefined) {
+    if (!t.deleted) { t.deleted = true; onMockEdit(t); }
+    return;
+  }
+  if (t.deleted) { t.deleted = false; t.original = current; onMockEdit(t); return; }
+  if (JSON.stringify(current) === JSON.stringify(t.original)) return;
+  if (!t.dirty) {
+    t.original = current;
+    t.editor.setValue(JSON.stringify(current, null, 4));
+    onMockEdit(t);
+    toast(`「${t.key}」已同步其他人的修改`, "warn");
+  } else {
+    t.conflict = current;
+    renderBanner(t);
+  }
+}
+
+function formatMock(t) {
+  if (!t.parsed) { toast("JSON 有語法錯誤，修正後才能格式化", "error"); t.editor.focus(); return; }
+  t.editor.setValue(JSON.stringify(t.parsed, null, 4));
+  onMockEdit(t);
+}
+
+function revertMock(t) {
+  t.editor.setValue(JSON.stringify(t.original, null, 4));
+  t.conflict = null;
+  onMockEdit(t);
+  toast(`已還原「${t.key}」`);
+}
+
+async function saveMock(t, force = false) {
+  if (t.parseError) { toast(t.parseError.text, "error"); t.editor.focus(); return false; }
+  if (!t.dirty && !force) return true;
+  try {
+    const body = { data: t.parsed, force };
+    if (!t.deleted) body.base = t.original;
+    const r = await api(`/api/mocks/${t.sys.toLowerCase()}/${enc(t.key)}`, { method: "PUT", body: JSON.stringify(body) });
+    t.original = r.data;
+    t.deleted = false;
+    t.conflict = null;
+    state.mocks[t.sys][t.key] = r.data;
+    state.mocksSig = "";
+    onMockEdit(t);
+    renderMockTree();
+    toast(`已儲存「${t.key}」，機台下一次呼叫就會收到新內容`);
+    return true;
+  } catch (err) {
+    if (err.status === 409 && err.data && "current" in err.data) {
+      const choice = await choiceDialog({
+        title: `「${t.key}」被其他人修改過`,
+        body: "你開始編輯之後，有人在別的畫面儲存了這個項目。要用你的版本覆蓋對方的修改嗎？",
+        choices: [
+          { value: "cancel", label: "取消" },
+          { value: "theirs", label: "改用對方的版本", kind: "ghost" },
+          { value: "mine", label: "用我的版本覆蓋", kind: "danger" },
+        ],
+      });
+      if (choice === "mine") return saveMock(t, true);
+      if (choice === "theirs") {
+        t.original = err.data.current;
+        state.mocks[t.sys][t.key] = err.data.current;
+        t.editor.setValue(JSON.stringify(err.data.current, null, 4));
+        t.conflict = null;
+        onMockEdit(t);
+      }
+      return false;
+    }
+    toast(`儲存失敗：${err.message}`, "error", 4000);
+    return false;
+  }
+}
+
+function loadLastRequest(t) {
+  const recs = callsFor(t.sys, t.key).filter((r) => !r.from_ui);
+  if (!recs.length) { toast("還沒有機台呼叫過這個項目", "warn"); return; }
+  const r = recs[recs.length - 1];
+  t.reqEditor.setValue(r.request_body, t.sys === "SFCS" ? "xml" : "json");
+  toast(`已載入 ${recDate(r)} ${recClock(r)} 來自 ${r.client_ip} 的請求`);
+}
+
+async function sendMock(t) {
+  if (t.sending) return;
+  t.sending = true;
+  const btn = $('[data-act="send"]', t.el);
+  btn.disabled = true;
+  const body = t.reqEditor.value;
+  const headers = { "X-Mocker-UI": "1", "Content-Type": t.sys === "SFCS" ? "application/soap+xml; charset=utf-8" : "application/json" };
+  const t0 = performance.now();
+  try {
+    const res = await fetch(SYS[t.sys].path(), { method: "POST", headers, body });
+    const text = await res.text();
+    t.result = {
+      status: res.status,
+      statusText: res.statusText || HTTP_TEXT[res.status] || "",
+      ms: performance.now() - t0,
+      size: new Blob([text]).size,
+      body: text,
+      unsaved: t.dirty,
+      at: new Date(),
+    };
+  } catch (err) {
+    t.result = { error: "連不到伺服器：" + err.message };
+  } finally {
+    t.sending = false;
+    btn.disabled = false;
+  }
+  renderResp(t);
+  loadTraffic();
+}
+
+function renderResp(t) {
+  const meta = t.slot("resp-meta");
+  const body = t.slot("resp-body");
+  const copyBtn = $('[data-act="copy-resp"]', t.el);
+  const modeSeg = t.slot("resp-mode");
+  const r = t.result;
+  if (!r) {
+    meta.innerHTML = "";
+    copyBtn.hidden = true;
+    modeSeg.hidden = true;
+    body.innerHTML = `<div class="resp-empty"><p>按「送出」用「測試請求」的內容打一次這個${t.sys === "SFCS" ? "方法" : "服務"}，這裡會顯示機台實際會收到的回應。</p></div>`;
+    return;
+  }
+  if (r.error) {
+    meta.innerHTML = `<span class="chip error">失敗</span>`;
+    copyBtn.hidden = true;
+    modeSeg.hidden = true;
+    body.innerHTML = `<div class="resp-empty"><p>${esc(r.error)}</p></div>`;
+    return;
+  }
+  const cls = r.status < 300 ? "ok" : "error";
+  meta.innerHTML = `<span class="chip ${cls} num">${r.status} ${esc(r.statusText)}</span><span class="chip plain num">${fmtMs(r.ms)}</span><span class="chip plain num">${fmtBytes(r.size)}</span>${r.unsaved ? '<span class="chip warn" title="編輯中的內容還沒儲存，這次回應用的是已儲存的版本">用的是已儲存版本</span>' : ""}`;
+  copyBtn.hidden = false;
+  modeSeg.hidden = false;
+  $$("button", modeSeg).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === t.respMode)));
+  const shown = t.respMode === "pretty" ? prettyBody(r.body) : { text: r.body, lang: guessLang(r.body) };
+  if (!body.contains(t.respView.el)) { body.innerHTML = ""; body.appendChild(t.respView.el); }
+  t.respView.setValue(shown.text, shown.lang);
+}
+
+function renderCalls(t) {
+  const recs = callsFor(t.sys, t.key);
+  t.slot("calls-count").textContent = recs.length;
+  const box = t.slot("calls");
+  if (!recs.length) {
+    box.innerHTML = `<div class="calls-empty">最近的紀錄裡，還沒有人呼叫過「${esc(t.key)}」。</div>`;
+    return;
+  }
+  let rows = "";
+  for (let i = recs.length - 1; i >= 0; i--) {
+    const r = recs[i];
+    rows += `<tr data-act="open-calls" data-id="${r.id}" tabindex="0">
+      <td class="num">${esc(recDate(r) === todayStr() ? recClock(r) : recDate(r) + " " + recClock(r))}</td>
+      <td><span class="chip ${esc(r.outcome)}">${OUTCOME_LABEL[r.outcome] || esc(r.outcome)}</span></td>
+      <td class="num">${esc(r.client_ip)}${r.from_ui ? ' <span class="ui-tag">介面測試</span>' : ""}</td>
+      <td class="num">HTTP ${r.status}</td>
+      <td class="num">${fmtMs(r.duration_ms)}</td>
+    </tr>`;
+  }
+  box.innerHTML = `<table><thead><tr><th>時間</th><th>結果</th><th>來源</th><th>狀態</th><th>耗時</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function startRespResize(e, t) {
+  e.preventDefault();
+  const resp = t.slot("resp");
+  const handle = e.target;
+  const startY = e.clientY, startH = resp.getBoundingClientRect().height;
+  const maxH = t.el.getBoundingClientRect().height - 220;
+  handle.classList.add("dragging");
+  const move = (ev) => {
+    const h = Math.max(90, Math.min(maxH, startH - (ev.clientY - startY)));
+    resp.style.height = h + "px";
+  };
+  const up = () => {
+    handle.classList.remove("dragging");
+    window.removeEventListener("mousemove", move);
+    window.removeEventListener("mouseup", up);
+    const h = Math.round(resp.getBoundingClientRect().height);
+    store.set("respHeight", h);
+    state.tabs.forEach((x) => { if (x.type === "mock") x.slot("resp").style.height = h + "px"; });
+  };
+  window.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", up);
+}
+
+/* =====================================================================
+ * 請求紀錄詳細分頁
+ * ===================================================================== */
+function openTraffic(id) {
+  const rec = state.traffic.find((r) => r.id === id);
+  if (!rec) { toast("這筆紀錄已經不在清單裡", "warn"); return; }
+  const tid = trafficTabId(id);
+  let t = state.tabs.find((x) => x.id === tid);
+  if (!t) {
+    t = createTrafficTab(rec);
+    state.tabs.push(t);
+    $("#tabview").appendChild(t.el);
+  }
+  activate(tid);
+}
+
+function createTrafficTab(rec) {
+  const t = { id: trafficTabId(rec.id), type: "traffic", rec, reqMode: "pretty", respMode: "pretty" };
+  const configured = rec.name && SYS[rec.system] && rec.name in (state.mocks[rec.system] || {});
+  const canCreate = rec.name && SYS[rec.system] && !configured && KEY_OK[rec.system].test(rec.name);
+  const isEapJson = rec.system === "EAP" && (() => { try { return typeof JSON.parse(rec.request_body).condition === "string"; } catch { return false; } })();
+  const el = document.createElement("section");
+  el.className = "tabpane";
+  el.innerHTML = `
+    <div class="req-head">
+      ${sysTag(rec.system)}
+      <h2>${esc(rec.name || "無法辨識的請求")}</h2>
+      <span class="chip ${esc(rec.outcome)}">${OUTCOME_LABEL[rec.outcome] || esc(rec.outcome)}</span>
+      ${rec.from_ui ? '<span class="ui-tag">介面測試</span>' : ""}
+      <div class="req-actions">
+        ${configured ? `<button class="btn" data-act="replay">${icon("replay", 16)}重送</button><button class="btn" data-act="open-mock">${icon("open", 16)}開啟設定</button>` : ""}
+        ${canCreate ? `<button class="btn primary" data-act="create">${icon("plus", 16)}建立這個設定</button>` : ""}
+      </div>
+    </div>
+    ${rec.note ? `<div class="banner${rec.outcome === "error" ? " error" : ""}"><span class="msg">${esc(rec.note)}</span></div>` : ""}
+    <dl class="meta-grid">
+      <div><dt>時間</dt><dd class="num">${esc(rec.time.replace("T", " "))}</dd></div>
+      <div><dt>來源 IP</dt><dd class="num">${esc(rec.client_ip)}</dd></div>
+      <div><dt>HTTP 狀態</dt><dd class="num">${rec.status} ${esc(HTTP_TEXT[rec.status] || "")}</dd></div>
+      <div><dt>伺服器處理耗時</dt><dd class="num">${fmtMs(rec.duration_ms)}</dd></div>
+      <div style="grid-column:span 2"><dt>路徑</dt><dd class="num" title="${esc(rec.path)}">${esc(rec.path)}</dd></div>
+    </dl>
+    <div class="split detail-split">
+      <div class="pane">
+        <div class="pane-bar"><span class="pane-title">機台送來的請求</span><span class="spacer"></span>
+          <span class="mini-seg" data-seg="req"><button data-mode="pretty" aria-pressed="true">格式化</button><button data-mode="raw" aria-pressed="false">原始</button>${isEapJson ? '<button data-mode="condition" aria-pressed="false">condition</button>' : ""}</span>
+          <button class="icon-btn small" data-act="copy-req" aria-label="複製請求" title="複製請求">${icon("copy", 15)}</button></div>
+        <div data-slot="req" class="pane" style="flex:1"></div>
+      </div>
+      <div class="pane">
+        <div class="pane-bar"><span class="pane-title">伺服器的回應</span><span class="spacer"></span>
+          <span class="mini-seg" data-seg="resp"><button data-mode="pretty" aria-pressed="true">格式化</button><button data-mode="raw" aria-pressed="false">原始</button></span>
+          <button class="icon-btn small" data-act="copy-resp" aria-label="複製回應" title="複製回應">${icon("copy", 15)}</button></div>
+        <div data-slot="resp" class="pane" style="flex:1"></div>
+      </div>
+    </div>`;
+  t.el = el;
+  t.reqView = new CodeEditor({ readOnly: true, lang: "text", label: "請求內容" });
+  t.respView = new CodeEditor({ readOnly: true, lang: "text", label: "回應內容" });
+  $('[data-slot="req"]', el).appendChild(t.reqView.el);
+  $('[data-slot="resp"]', el).appendChild(t.respView.el);
+
+  const render = () => {
+    let req;
+    if (t.reqMode === "condition") {
+      try { req = { text: JSON.stringify(JSON.parse(JSON.parse(rec.request_body).condition), null, 2), lang: "json" }; }
+      catch { req = { text: "condition 不是合法的 JSON：\n\n" + JSON.parse(rec.request_body).condition, lang: "text" }; }
+    } else {
+      req = t.reqMode === "pretty" ? prettyBody(rec.request_body) : { text: rec.request_body, lang: guessLang(rec.request_body) };
+    }
+    if (!rec.request_body) req = { text: "（空白，沒有收到任何內容）", lang: "text" };
+    const resp = t.respMode === "pretty" ? prettyBody(rec.response_body) : { text: rec.response_body, lang: guessLang(rec.response_body) };
+    t.reqView.setValue(req.text, req.lang);
+    t.respView.setValue(resp.text, resp.lang);
+    $$('[data-seg="req"] button', el).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === t.reqMode)));
+    $$('[data-seg="resp"] button', el).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === t.respMode)));
+  };
+  el.addEventListener("click", (e) => {
+    const m = e.target.closest("[data-mode]");
+    if (m) {
+      const seg = m.closest("[data-seg]").dataset.seg;
+      if (seg === "req") t.reqMode = m.dataset.mode; else t.respMode = m.dataset.mode;
+      render();
+      return;
+    }
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    const a = b.dataset.act;
+    if (a === "copy-req") copyText(rec.request_body, "已複製請求");
+    if (a === "copy-resp") copyText(rec.response_body, "已複製回應");
+    if (a === "open-mock") openMock(rec.system, rec.name, { subtab: "response" });
+    if (a === "replay") {
+      const mt = openMock(rec.system, rec.name, { subtab: "request", request: rec.request_body });
+      if (mt) sendMock(mt);
+    }
+    if (a === "create") createMockDialog(rec.system, rec.name);
+  });
+  render();
+  return t;
+}
+
+/* =====================================================================
+ * 對話框與選單
+ * ===================================================================== */
+const KEY_OK = {
+  SFCS: /^[A-Za-z_][A-Za-z0-9_.\-]*$/,
+  EAP: /^[A-Za-z0-9_][A-Za-z0-9_.\-]*$/,
+};
+const KEY_HINT = {
+  SFCS: "C# 呼叫的方法名稱，例如 CheckProcessRoute。大小寫要完全一致。",
+  EAP: "C# 送來的 service_key，例如 stitching.alarm.report。",
+};
+
+function showDialog(html, setup) {
+  const dlg = $("#dialog");
+  return new Promise((resolve) => {
+    dlg.innerHTML = html;
+    let settled = false;
+    const done = (v) => { if (settled) return; settled = true; dlg.close(); resolve(v); };
+    dlg.onclose = () => done(null);
+    dlg.oncancel = () => done(null);
+    setup(dlg, done);
+    dlg.showModal();
+    const f = $("[autofocus]", dlg);
+    if (f) { f.focus(); if (f.select) f.select(); }
+  });
+}
+
+function confirmDialog({ title, body, confirm = "確定", danger = false }) {
+  return showDialog(`<form class="dlg" method="dialog"><h2>${esc(title)}</h2><p>${esc(body)}</p>
+    <div class="dlg-actions"><button class="btn" value="no" type="button" data-v="no">取消</button><button class="btn ${danger ? "danger" : "primary"}" data-v="yes" type="submit" autofocus>${esc(confirm)}</button></div></form>`,
+  (dlg, done) => {
+    $("form", dlg).addEventListener("submit", (e) => { e.preventDefault(); done(true); });
+    $('[data-v="no"]', dlg).addEventListener("click", () => done(false));
+  });
+}
+
+function choiceDialog({ title, body, choices }) {
+  return showDialog(`<div class="dlg"><h2>${esc(title)}</h2><p>${esc(body)}</p>
+    <div class="dlg-actions">${choices.map((c, i) => `<button class="btn ${c.kind || ""}" data-v="${esc(c.value)}" ${i === choices.length - 1 ? "autofocus" : ""}>${esc(c.label)}</button>`).join("")}</div></div>`,
+  (dlg, done) => { $$("[data-v]", dlg).forEach((b) => b.addEventListener("click", () => done(b.dataset.v))); });
+}
+
+function nameDialog({ title, sys, allowSys = false, value = "", confirm, onSubmit }) {
+  const sysPick = allowSys ? `<div class="radio-row">
+      <label><input type="radio" name="sys" value="SFCS" ${sys !== "EAP" ? "checked" : ""}>${sysTag("SFCS")} SOAP 方法</label>
+      <label><input type="radio" name="sys" value="EAP" ${sys === "EAP" ? "checked" : ""}>${sysTag("EAP")} JSON 服務</label></div>` : "";
+  return showDialog(`<form class="dlg"><h2>${esc(title)}</h2>${sysPick}
+      <label>${sys === "EAP" && !allowSys ? "service_key" : "名稱"}<input type="text" name="key" value="${esc(value)}" autocomplete="off" spellcheck="false" required autofocus>
+      <span class="hint" data-hint>${esc(KEY_HINT[sys || "SFCS"])}</span></label>
+      <div class="err-msg" data-err></div>
+      <div class="dlg-actions"><button class="btn" type="button" data-cancel>取消</button><button class="btn primary" type="submit">${esc(confirm)}</button></div></form>`,
+  (dlg, done) => {
+    const form = $("form", dlg);
+    const errBox = $("[data-err]", dlg);
+    const curSys = () => (allowSys ? form.sys.value : sys);
+    if (allowSys) $$('input[name="sys"]', dlg).forEach((r) => r.addEventListener("change", () => { $("[data-hint]", dlg).textContent = KEY_HINT[curSys()]; }));
+    $("[data-cancel]", dlg).addEventListener("click", () => done(null));
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const key = form.key.value.trim();
+      const s = curSys();
+      if (!KEY_OK[s].test(key)) {
+        errBox.textContent = s === "SFCS" ? "只能用英文字母、數字、底線、點或減號，而且要以英文字母或底線開頭。" : "只能用英文字母、數字、底線、點或減號。";
+        return;
+      }
+      errBox.textContent = "";
+      const btn = $('[type="submit"]', form);
+      btn.disabled = true;
+      try { await onSubmit(s, key); done({ sys: s, key }); }
+      catch (err) { errBox.textContent = err.message; btn.disabled = false; }
+    });
+  });
+}
+
+function createMockDialog(sys = "SFCS", presetKey = "") {
+  return nameDialog({
+    title: presetKey ? `建立「${presetKey}」的設定` : "新增模擬設定",
+    sys, allowSys: !presetKey, value: presetKey,
+    confirm: "建立",
+    onSubmit: async (s, key) => {
+      const r = await api(`/api/mocks/${s.toLowerCase()}/${enc(key)}`, { method: "PUT", body: JSON.stringify({ data: newTemplate(s, key), create_only: true }) });
+      state.mocks[s][key] = r.data;
+      state.mocksSig = "";
+      state.collapsed[s] = false;
+      renderMockTree();
+      openMock(s, key, { subtab: "response" });
+      setView("mocks");
+      toast(`已建立「${key}」，請修改回應內容後儲存`);
+    },
+  });
+}
+
+function duplicateMockDialog(sys, key) {
+  return nameDialog({
+    title: `建立「${key}」的副本`, sys, value: `${key}_copy`, confirm: "建立副本",
+    onSubmit: async (s, newKey) => {
+      const r = await api(`/api/mocks/${s.toLowerCase()}/${enc(newKey)}`, { method: "PUT", body: JSON.stringify({ data: state.mocks[s][key], create_only: true }) });
+      state.mocks[s][newKey] = r.data;
+      state.mocksSig = "";
+      renderMockTree();
+      openMock(s, newKey);
+      toast(`已建立「${newKey}」`);
+    },
+  });
+}
+
+function renameMockDialog(sys, key) {
+  return nameDialog({
+    title: `重新命名「${key}」`, sys, value: key, confirm: "重新命名",
+    onSubmit: async (s, newKey) => {
+      if (newKey === key) return;
+      await api(`/api/mocks/${s.toLowerCase()}/${enc(key)}/rename`, { method: "POST", body: JSON.stringify({ new_key: newKey }) });
+      const entries = Object.entries(state.mocks[s]).map(([k, v]) => [k === key ? newKey : k, v]);
+      state.mocks[s] = Object.fromEntries(entries);
+      state.mocksSig = "";
+      const t = state.tabs.find((x) => x.id === mockTabId(s, key));
+      if (t) {
+        const wasActive = state.activeId === t.id;
+        t.key = newKey;
+        t.id = mockTabId(s, newKey);
+        t.slot("title").textContent = newKey;
+        renderMockUrl(t);
+        renderCalls(t);
+        if (wasActive) state.activeId = t.id;
+      }
+      renderTabbar();
+      renderMockTree();
+      toast(`已改名為「${newKey}」。記得 C# 端呼叫的名稱也要一致`);
+    },
+  });
+}
+
+async function deleteMockDialog(sys, key) {
+  const effect = sys === "SFCS" ? "機台之後呼叫這個方法，會收到空的回應。" : "機台之後呼叫這個服務，會收到 Unknown Service。";
+  const ok = await confirmDialog({ title: `刪除「${key}」？`, body: effect, confirm: "刪除", danger: true });
+  if (!ok) return;
+  try {
+    await api(`/api/mocks/${sys.toLowerCase()}/${enc(key)}`, { method: "DELETE" });
+    delete state.mocks[sys][key];
+    state.mocksSig = "";
+    const t = state.tabs.find((x) => x.id === mockTabId(sys, key));
+    if (t) closeTab(t.id, true);
+    renderMockTree();
+    toast(`已刪除「${key}」`);
+  } catch (err) { toast(`刪除失敗：${err.message}`, "error"); }
+}
+
+let menuEl = null;
+function closeMenu() {
+  if (!menuEl) return;
+  if (menuEl._anchor) menuEl._anchor.setAttribute("aria-expanded", "false");
+  menuEl.remove();
+  menuEl = null;
+}
+function openMenu(anchor, html, onPick, at) {
+  closeMenu();
+  const m = document.createElement("div");
+  m.className = "menu";
+  m.setAttribute("role", "menu");
+  m.innerHTML = html;
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  let x = at ? at.x : r.left, y = at ? at.y : r.bottom + 4;
+  const mw = m.offsetWidth, mh = m.offsetHeight;
+  if (x + mw > innerWidth - 8) x = innerWidth - mw - 8;
+  if (y + mh > innerHeight - 8) y = (at ? at.y : r.top) - mh - 4;
+  m.style.left = Math.max(8, x) + "px";
+  m.style.top = Math.max(8, y) + "px";
+  m._anchor = anchor;
+  anchor.setAttribute("aria-expanded", "true");
+  m.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    closeMenu();
+    onPick(b);
+  });
+  menuEl = m;
+  const first = $("button", m);
+  if (first) first.focus();
+}
+document.addEventListener("mousedown", (e) => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+
+/* =====================================================================
+ * 歡迎頁、Console、側欄切換、主題
+ * ===================================================================== */
+function renderWelcome() {
+  const others = state.info && state.info.addresses.length > 1 ? state.info.addresses.slice(1) : [];
+  $("#welcome").innerHTML = `<div class="welcome-inner">
+    <h1>選一個方法開始編輯</h1>
+    <p class="lead">左邊列出機台會呼叫的 SFCS 方法和 EAP 服務。點一下就能修改回應內容，按「送出」可以直接測試機台會收到什麼。</p>
+    <div class="endpoints">
+      ${["SFCS", "EAP"].map((s) => `<div class="ep">${sysTag(s)}<code>${esc(endpointUrl(s))}</code><button class="icon-btn" data-copy-ep="${s}" aria-label="複製 ${s} 網址" title="複製網址">${icon("copy", 16)}</button></div>`).join("")}
+    </div>
+    <p class="ep-note">把機台的 WebService 位址設成上面的網址。收到的請求會即時出現在「請求紀錄」和頂端的燈號列。${others.length ? `這台電腦還有其他 IP：${others.map(esc).join("、")}` : ""}</p>
+    <h3>快捷鍵</h3>
+    <div class="keys"><kbd>Ctrl S</kbd><span>儲存目前的設定</span><kbd>Ctrl Enter</kbd><span>送出測試請求</span><kbd>滑鼠中鍵</kbd><span>關閉分頁</span></div>
+  </div>`;
+}
+$("#welcome").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-copy-ep]");
+  if (b) copyText(endpointUrl(b.dataset.copyEp), "已複製網址");
+});
+
+function lineClass(line) {
+  if (/✅/.test(line)) return "l-ok";
+  if (/⚠️/.test(line)) return "l-warn";
+  if (/❌|💥|🚫/.test(line)) return "l-err";
+  if (/🚀|🛑|🛠️ \[設定變更\]|🧹|🌐/.test(line)) return "l-sys";
+  return "";
+}
+function renderConsole() {
+  const text = state.console.text;
+  const lines = text ? text.split("\n") : [];
+  const lastLine = lines.filter((l) => /^\[\d{4}-/.test(l)).slice(-1)[0] || "";
+  $("#consoleLast").textContent = state.console.open ? "" : lastLine;
+  if (!state.console.open) return;
+  const q = state.console.q.toLowerCase();
+  const body = $("#consoleBody");
+  const shown = q ? lines.filter((l) => l.toLowerCase().includes(q)) : lines;
+  body.innerHTML = shown.map((l) => { const c = lineClass(l); return c ? `<span class="${c}">${esc(l)}</span>` : esc(l); }).join("\n");
+  if (state.console.follow) body.scrollTop = body.scrollHeight;
+}
+function setConsoleOpen(open) {
+  state.console.open = open;
+  store.set("consoleOpen", open);
+  $("#consoleToggle").setAttribute("aria-expanded", String(open));
+  $("#consoleBody").hidden = !open;
+  $("#consoleTools").hidden = !open;
+  if (open) loadLogs();
+  renderConsole();
+}
+$("#consoleToggle").querySelector(".chev").innerHTML = icon("chev", 16);
+$("#consoleToggle").addEventListener("click", () => setConsoleOpen(!state.console.open));
+$("#consoleSearch").addEventListener("input", debounce((e) => { state.console.q = e.target.value; renderConsole(); }, 150));
+$("#consoleFollow").addEventListener("click", (e) => {
+  state.console.follow = !state.console.follow;
+  e.currentTarget.setAttribute("aria-pressed", String(state.console.follow));
+  e.currentTarget.textContent = state.console.follow ? "自動捲動" : "已停止捲動";
+  renderConsole();
+});
+$("#consoleCopy").addEventListener("click", () => copyText(state.console.text, "已複製 Log"));
+
+function setView(v) {
+  state.view = v;
+  $("#railMocks").setAttribute("aria-pressed", String(v === "mocks"));
+  $("#railHistory").setAttribute("aria-pressed", String(v === "history"));
+  $("#panelMocks").hidden = v !== "mocks";
+  $("#panelHistory").hidden = v !== "history";
+  $("#sidebar").classList.remove("closed");
+}
+function closeSidebarOnMobile() { if (innerWidth <= 900) $("#sidebar").classList.add("closed"); }
+function railClick(v) {
+  const sb = $("#sidebar");
+  if (innerWidth <= 900 && state.view === v && !sb.classList.contains("closed")) { sb.classList.add("closed"); return; }
+  setView(v);
+}
+$("#railMocks").innerHTML = icon("mocks", 21);
+$("#railMocks").addEventListener("click", () => railClick("mocks"));
+$("#railHistory").addEventListener("click", () => railClick("history"));
+$("#andonTicks").addEventListener("click", (e) => {
+  const b = e.target.closest(".tick[data-id]");
+  if (b) openTraffic(+b.dataset.id);
+});
+$("#andonCounts").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-outcome]");
+  if (!b) return;
+  setView("history");
+  state.hist.outcome = b.dataset.outcome;
+  setSeg("#histOutcome", b.dataset.outcome);
+  renderHistory();
+});
+$("#addrBtn").addEventListener("click", (e) => showAddrMenu(e.currentTarget));
+$(".main").addEventListener("mousedown", closeSidebarOnMobile);
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  $("#themeBtn").innerHTML = icon(theme === "dark" ? "sun" : "moon");
+  $("#themeBtn").title = $("#themeBtn").ariaLabel = theme === "dark" ? "切換成淺色模式" : "切換成深色模式";
+}
+$("#themeBtn").addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  store.set("theme", next);
+  applyTheme(next);
+});
+
+/* 側欄寬度拖曳 */
+(() => {
+  const handle = $("#sideResizer");
+  const saved = store.get("sideWidth", null);
+  if (saved) document.documentElement.style.setProperty("--side-w", saved + "px");
+  handle.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    handle.classList.add("dragging");
+    const move = (ev) => {
+      const w = Math.max(220, Math.min(560, ev.clientX - 52));
+      document.documentElement.style.setProperty("--side-w", w + "px");
+    };
+    const up = () => {
+      handle.classList.remove("dragging");
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+      store.set("sideWidth", parseInt(getComputedStyle(document.documentElement).getPropertyValue("--side-w"), 10));
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+  });
+})();
+
+/* 快捷鍵 */
+document.addEventListener("keydown", (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (!mod) return;
+  const t = activeTab();
+  if (e.key === "s" || e.key === "S") {
+    e.preventDefault();
+    if (t && t.type === "mock") saveMock(t);
+  } else if (e.key === "Enter") {
+    if (t && t.type === "mock") { e.preventDefault(); sendMock(t); }
+  }
+});
+window.addEventListener("beforeunload", (e) => {
+  if (state.tabs.some((t) => t.type === "mock" && t.dirty)) { e.preventDefault(); e.returnValue = ""; }
+});
+
+/* =====================================================================
+ * 啟動
+ * ===================================================================== */
+(async function init() {
+  const savedTabs = store.get("tabs", []);
+  const prefersDark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(store.get("theme", prefersDark ? "dark" : "light"));
+  setHistPaused(false);
+  if (location.pathname.startsWith("/sfcs")) { state.collapsed.EAP = true; state.collapsed.SFCS = false; }
+  if (location.pathname.startsWith("/eap")) { state.collapsed.SFCS = true; state.collapsed.EAP = false; }
+  renderAndon(true);
+  renderWelcome();
+  setConsoleOpen(state.console.open);
+  await loadInfo();
+  await loadMocks(true);
+  await loadTraffic();
+  if (state.online === null) setOnline(false);
+  for (const [sys, key] of savedTabs) {
+    if (state.mocks[sys] && key in state.mocks[sys]) {
+      const t = createMockTab(sys, key);
+      state.tabs.push(t);
+      $("#tabview").appendChild(t.el);
+    }
+  }
+  state.ready = true;
+  activate(state.tabs.length ? state.tabs[state.tabs.length - 1].id : null);
+  if (innerWidth <= 900 && state.tabs.length) $("#sidebar").classList.add("closed");
+  startPolling();
+})();
+</script>
+</body>
+</html>

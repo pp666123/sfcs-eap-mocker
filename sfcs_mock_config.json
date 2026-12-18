@@ -1,0 +1,53 @@
+{
+    "QueryWorkOrder": {
+        "QueryWorkOrderResult": {
+            "WorkOrder": "WO-SHOE-2026-0815",
+            "StyleNo": "RUN-LITE-200",
+            "ColorWay": "Black/White",
+            "SizeRange": "US 6-12",
+            "OrderQty": "1200",
+            "IsUrgent": false
+        }
+    },
+    "CheckProcessRoute": {
+        "CheckProcessRouteResult": "PASS"
+    },
+    "GetSizeRun": {
+        "GetSizeRunResult": {
+            "SizeItem": [
+                {
+                    "Size": "US 7",
+                    "Qty": "120"
+                },
+                {
+                    "Size": "US 8",
+                    "Qty": "180"
+                },
+                {
+                    "Size": "US 9",
+                    "Qty": "200"
+                },
+                {
+                    "Size": "US 10",
+                    "Qty": "150"
+                }
+            ]
+        }
+    },
+    "BindSolePair": {
+        "BindSolePairResult": {
+            "Result": "OK",
+            "Message": ""
+        }
+    },
+    "SubmitInspection": {
+        "SubmitInspectionResult": {
+            "Result": "OK",
+            "DefectCode": "",
+            "RecordId": "QC-SHOE-000001"
+        }
+    },
+    "CompletePacking": {
+        "CompletePackingResult": "OK"
+    }
+}
